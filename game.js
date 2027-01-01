@@ -35,7 +35,7 @@ const WEAPONS = [
 ];
 // 상점에서 포인트로 사는 무기. 한 줄 추가하면 상점에 바로 나와요.
 // price: 가격(포인트), slot: 들어갈 칸(1~4), look: 생김새, note: 상점에 보이는 설명
-const MADE = '1월 1일 20:59'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
+const MADE = '1월 1일 21:08'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
 const SHOP_WEAPONS = [
   { id: 'karambit', name: '카람빗', price: 30, slot: 3, look: 'karambit', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'heavy', note: '오른쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
   { id: 'balisong', name: '발리송', price: 30, slot: 3, look: 'balisong', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'flip', note: '오른쪽 클릭: 돌리기, 돌리면서 왼쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
@@ -1716,7 +1716,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
   for (const k of ['click', 'keyup']) addEventListener(k, () => { if (!oldGift.on) { oldGift.on = true; setTimeout(oldGift, 600); } }, true);
   const save = (k, v) => { try { localStorage.setItem('junigame.' + k, v); } catch { /* 무시 */ } };
   // 포인트와 산 무기도 게임을 꺼도 남아 있음
-  let points = 0, owned = [], refund = 0;
+  let points = 0, owned = [], refund = 0, mine = null; // mine: 사람과 대전하는 동안 맡겨 둔 내 무기
   function comma(n) { return n.toLocaleString('ko-KR'); }
   try {
     points = Math.max(0, Math.floor(Number(localStorage.getItem('junigame.points')) || 0));
@@ -1735,7 +1735,13 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
   } catch { /* 처음부터 */ }
   // maker: 만든 사람만 쓰는 무기. creator.js 파일이 있는 컴퓨터에서만 열림 (온라인 링크와 친구에게 주는 파일에는 넣지 않음).
   // 누구나 여는 주소에서는 만든 사람 열쇠를 가진 브라우저에서만 열림 (carry.js)
-  function has(w) { if (w.maker) return window.JUNI_CREATOR === true; return !w.soon && (!w.price || owned.includes(w.id)); }
+  // 사람과 하는 대전에서는 모두 0포인트와 기본 무기로 싸움. 들고 있던 무기는 mine에 맡겨 두고 저장한 것은 건드리지 않아서, 어떻게 끝나도 그대로 돌아옴
+  function fair(on) {
+    if (on === !!mine) return;
+    if (on) { mine = loadout.slice(); WEAPONS.forEach((w, i) => { loadout[i] = w; }); } else { mine.forEach((w, i) => { loadout[i] = w; }); mine = null; }
+    drawWeapons();
+  }
+  function has(w) { if (mine) return !w.maker && !w.soon && !w.price; if (w.maker) return window.JUNI_CREATOR === true; return !w.soon && (!w.price || owned.includes(w.id)); }
   (async () => {
     if (window.JUNI_CREATOR === true) return;
     try {
@@ -1756,7 +1762,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     const old = loadout[w.slot - 1];
     loadout[w.slot - 1] = w;
     if (weapon === old) { weapon = w; reload = 0; }
-    save('loadout', JSON.stringify(loadout.map((x) => x.id)));
+    if (!mine) save('loadout', JSON.stringify(loadout.map((x) => x.id)));
     drawWeapons();
   }
   // 게임을 창 두 개로 켜 두었을 때: 다른 창에서 얻은 포인트와 산 무기를 이 창도 따라감. 예전 숫자로 덮어써서 잃어버리지 않게
@@ -1896,7 +1902,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     $('pickNote').textContent = ALL_WEAPONS.some((w) => w.price && has(w)) ? '다음 라운드에 쓸 무기를 칸마다 하나씩 골라요. 마지막에 누른 무기를 손에 들고 시작해요.' : '다음 라운드에 쓸 무기를 골라요. 무기고의 무기 상점에서 산 무기도 여기에 나와요.';
     $('pickGo').textContent = wave + 1 >= SETTINGS.rounds ? '마지막 라운드 시작' : `${wave + 1}라운드 시작`;
     if (duel) $('pickGo').textContent = duel.net ? '준비됐어요' : '다음 판 시작';
-    if (duel?.net) { $('pickTitle').textContent = `${net.n > 1 ? '우리 팀' : '나'} ${duel.me} : ${duel.foe} 상대`; $('pickNote').textContent = `다음 판에 쓸 무기를 골라요. 모두 준비되거나 ${window.Together.RULES.pick}초가 지나면 시작해요.`; }
+    if (duel?.net) { $('pickTitle').textContent = `${net.n > 1 ? '우리 팀' : '나'} ${duel.me} : ${duel.foe} 상대`; $('pickNote').textContent = `모두 기본 무기로 싸워요. 먼저 들 무기를 골라요. 모두 준비되거나 ${window.Together.RULES.pick}초가 지나면 시작해요.`; }
     drawPick();
     $('pick').hidden = false;
     if (document.pointerLockElement) document.exitPointerLock();
@@ -2040,7 +2046,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     player.pos.set(map.start[0], 0, map.start[1]);
     Object.assign(player, { climbing: false, ladder: false, mantle: null, climbLeft: SETTINGS.climbTime, high: 0, slipped: false, eye: 1.6, slide: 0, vy: 0, onGround: true, airTime: 0, bob: 0, bobV: 0, lag: 0, yaw: 0, pitch: 0, hp: SETTINGS.playerHp });
     for (const w of ALL_WEAPONS) { ammo[w.id] = w.magazine; reserve[w.id] = w.reserve; }
-    weapon = loadout[startWeapon];
+    fair(!!duel?.net); weapon = loadout[startWeapon];
     burst = null;
     clearPortals();
     clearList(rockets);
@@ -4243,7 +4249,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     }
     if (net && !room) { $('friendsSay').textContent = net.busy && !net.table ? '잇는 중이에요. 조금만 기다려 주세요.' : '방에 들어가는 중이에요.'; box.replaceChildren(); return; }
     if (!net) {
-      $('friendsSay').textContent = friendsNote || `한 사람이 방을 만들고, 나머지는 방 번호를 넣고 들어와요. 사람이 ${n * 2}명 모여야 시작할 수 있어요.`;
+      $('friendsSay').textContent = friendsNote || `한 사람이 방을 만들고, 나머지는 방 번호를 넣고 들어와요. 사람이 ${n * 2}명 모여야 시작할 수 있어요. 대전에서는 모두 0포인트와 기본 무기로 싸워요.`;
       const name = el('input'), code = el('input'), row = el('div', undefined, 'two'), make = el('div'), come = el('div'), line = el('label', '별명 '); name.id = 'friendsName'; name.maxLength = 8; name.value = nickname; name.placeholder = '진짜 이름 말고 별명'; line.append(name);
       name.oninput = () => { nickname = window.Together.nick(name.value, ''); save('nick', nickname); };
       code.id = 'friendsCode'; code.maxLength = 6; code.inputMode = 'numeric'; code.placeholder = '방 번호 6자리'; code.oninput = () => { code.value = code.value.replace(/\D/g, ''); }; const go = () => { if (code.value.length === 6) joinTable({ host: false, code: code.value, n }); else $('friendsSay').textContent = '방 번호는 숫자 6개예요.'; }; code.onkeydown = (e) => { if (e.key === 'Enter') go(); };
@@ -4580,7 +4586,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     $('boss').hidden = !boss;
     if (boss) { const to = Math.max(0, boss.hp / ENEMY_TYPES.boss.hp); bossBar += (to - bossBar) * Math.min(1, dt * 14); $('bossHp').style.transform = `scaleX(${bossBar.toFixed(4)})`; } else bossBar = 1;
     $('score').textContent = inLobby ? (armed() ? `맞힌 피해 ${lastDamage}` : '') : duel ? `${duel.round}번째 판` : `점수 ${score}`;
-    $('points').textContent = `포인트 ${comma(points)}`;
+    $('points').textContent = `포인트 ${comma(mine ? 0 : points)}`;
     $('left').textContent = inLobby ? (armed() ? `맞혀서 넘긴 표적 ${downed}` : '') : duel?.net && net.n > 1 ? `우리 팀 ${mates.length + (player.hp > 0 ? 1 : 0)}명 · 상대 ${enemies.length}명` : duel ? `먼저 ${DUEL.wins}번 이기면 승리` : `남은 ${ward() ? '사람' : '좀비'} ${enemies.length + toSpawn}`;
     $('duel').hidden = !duel; $('missions').hidden = !!duel;
     $('view').textContent = thirdPerson ? '3인칭' : '1인칭';
