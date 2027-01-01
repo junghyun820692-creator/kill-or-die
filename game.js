@@ -35,7 +35,7 @@ const WEAPONS = [
 ];
 // 상점에서 포인트로 사는 무기. 한 줄 추가하면 상점에 바로 나와요.
 // price: 가격(포인트), slot: 들어갈 칸(1~4), look: 생김새, note: 상점에 보이는 설명
-const MADE = '1월 1일 21:08'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
+const MADE = '1월 1일 23:58'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
 const SHOP_WEAPONS = [
   { id: 'karambit', name: '카람빗', price: 30, slot: 3, look: 'karambit', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'heavy', note: '오른쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
   { id: 'balisong', name: '발리송', price: 30, slot: 3, look: 'balisong', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'flip', note: '오른쪽 클릭: 돌리기, 돌리면서 왼쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
@@ -1671,6 +1671,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
   let startWeapon = 0, spot = null;
   const ROOF_LADDER = 10; // 로비 옥상에서 사다리가 있는 자리 (z)
   let visiting = false, fading = false, arenas = null; // visiting: 도시를 불러올 때, fading: 화면이 어두워진 동안
+  let waiting = true; // 시작 화면에서 "게임 시작"을 기다리는 중
   let startSlide = false, inLobby = true, downed = 0, lastDamage = 0;
   const respawns = []; // 사격 연습장에서 다시 나타날 표적
   let burst = null; // 이어서 나갈 총알 { left, gap, wait, spread }
@@ -5068,9 +5069,21 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     setTimeout(() => { $('hud').classList.remove('warm'); feel.clear(); $('feed').replaceChildren(); $('streak').replaceChildren(); $('streak').style.opacity = 0; }, 500);
   }
 
-  // 시작 화면(KILL OR DIE)은 준비가 끝나면 저절로 사라지고 로비가 보임
-  setTimeout(() => { $('intro')?.classList.add('gone'); if (navigator.userActivation?.hasBeenActive) { startAudio(); sound.play('sting', { vol: 0.6, vary: 0 }); } // 불러오는 동안 한 번이라도 눌렀을 때만 소리를 낼 수 있음
-     setTimeout(() => $('intro')?.remove(), 900); }, Math.max(900, 2600 - performance.now()));
+  // 시작 화면(KILL OR DIE)은 준비가 끝나면 "게임 시작" 단추가 나오고, 누르면(엔터나 스페이스도 됨) 로비로 들어감
+  const greet = messageTimer > 0 ? $('message').textContent : ''; // 시작 화면에 가려서 못 본 알림은 들어간 다음에 다시 보여 줌
+  function begin() {
+    if (!waiting || $('enter').hidden) return;
+    waiting = false; removeEventListener('keydown', introKey, true);
+    $('enter').blur(); $('intro').classList.add('gone'); startAudio(); sound.play('sting', { vol: 0.6, vary: 0 });
+    if (greet) message(greet, 6);
+    setTimeout(() => $('intro')?.remove(), 900); lockMouse();
+  }
+  function introKey(e) { // 시작하기 전에는 뒤에 있는 로비가 키를 듣지 않게
+    e.stopImmediatePropagation();
+    if (['Enter', 'NumpadEnter', 'Space'].includes(e.code)) { e.preventDefault(); if (!e.repeat) begin(); }
+  }
+  addEventListener('keydown', introKey, true); $('enter').onclick = begin;
+  setTimeout(() => { $('enter').hidden = false; }, Math.max(900, 2600 - performance.now()));
 
   // 도시와 항구, 학교 파일은 로비에 있는 동안 조용히 받아만 둠. 처음 갈 때 덜 기다리게
   setTimeout(() => { for (const src of ['models/city-tex.js', 'builder.js', 'arenas.js', 'arenas2.js', 'shops.js', 'cars.js', 'rooms.js', 'street.js', 'city.js', ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `models/folk${n}.js`)]) if (!fetched[src]) document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', as: 'script', href: src })); }, 4000);
@@ -5078,7 +5091,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
   let last = performance.now();
   renderer.setAnimationLoop((now) => {
     const dt = clamp((now - last) / 1000, 0, 0.05);
-    if (state === 'play') watchSpeed(now - last);
+    if (state === 'play' && !waiting) watchSpeed(now - last);
     last = now; hideArrow();
     guard('step', () => step(dt));
   });
