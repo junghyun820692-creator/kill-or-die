@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>준이 게임</title>
+<meta name="robots" content="noindex">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; overflow: hidden; background: #8fc7e8; color: #fff; font-family: "Malgun Gothic", sans-serif; user-select: none; }
+  canvas { display: block; }
+  .hud { position: fixed; pointer-events: none; text-shadow: 0 2px 4px #0009; }
+  #topLeft, #ammo, #message, #levelUp, #streak, #boss, #lookHint { text-shadow: 0 0 3px #000, 0 0 5px #000c, 0 2px 4px #000c !important; } /* 사막이나 낮 하늘처럼 밝은 곳에서도 읽히게 */
+  #topLeft { top: 20px; left: 24px; font-size: 18px; line-height: 1.6; }
+  #topLeft b { font-size: 26px; }
+  #topRight { top: 20px; right: 24px; font-size: 16px; background: #0006; padding: 5px 14px 4px; border-radius: 8px; line-height: 1.25; }
+  #hpBox { left: 20px; bottom: 20px; width: 272px; box-sizing: border-box; padding: 8px 14px 12px; font-size: 20px; font-weight: 700; background: #0b1622b8; border-radius: 12px; white-space: nowrap; }
+  #hpText b { font-size: 38px; line-height: 1; margin: 0 2px 0 6px; }
+  #hpText i { font-style: normal; color: #ff5a6e; margin-right: 5px; }
+  #hpText small { font-size: 18px; color: #c3d2df; }
+  #hpBar { height: 20px; margin-top: 6px; background: #000a; border-radius: 8px; overflow: hidden; }
+  #hpFill { height: 100%; width: 100%; transform-origin: 0 50%; background: #4ade80; }
+  #ammo { right: 24px; bottom: 24px; font-size: 22px; text-align: right; }
+  #ammo b { font-size: 44px; }
+  #cross { --gap: 8px; left: 50%; top: 50%; width: 0; height: 0; }
+  #blocked { left: 50%; top: 50%; width: 0; height: 0; } #blocked i { position: absolute; left: -10px; top: -1.5px; width: 20px; height: 3px; background: #ff5a4d; box-shadow: 0 0 2px #000; transform: rotate(45deg); } #blocked i + i { transform: rotate(-45deg); }
+  #cross i { position: absolute; background: #fff; box-shadow: 0 0 2px #000; }
+  #cross i:nth-child(1) { left: -1px; bottom: var(--gap); width: 2px; height: 8px; }
+  #cross i:nth-child(2) { left: -1px; top: var(--gap); width: 2px; height: 8px; }
+  #cross i:nth-child(3) { top: -1px; right: var(--gap); width: 8px; height: 2px; }
+  #cross i:nth-child(4) { top: -1px; left: var(--gap); width: 8px; height: 2px; }
+  #cross i:nth-child(5) { left: -1px; top: -1px; width: 2px; height: 2px; }
+  #loadBar { left: 50%; top: 50%; width: 84px; height: 6px; margin: 34px 0 0 -42px; background: #000a; border: 1px solid #0008; opacity: 0; }
+  #loadBar i { display: block; height: 100%; background: #ffd45e; transform-origin: 0 50%; will-change: transform; }
+  #cross.on i { background: #ff5a4d; }
+  #numbers span { position: absolute; left: 0; top: 0; opacity: 0; font-size: 25px; font-weight: bold; will-change: transform; -webkit-text-stroke: 3px #000a; paint-order: stroke; }
+  #numbers .head { color: #ffd45e; font-size: 33px; }
+  #numbers { inset: 0; }
+  #feed { right: 24px; bottom: 140px; text-align: right; font-size: 15px; }
+  #feed div { width: fit-content; margin: 0 0 5px auto; padding: 4px 10px; background: #0007; border-radius: 6px; transition: opacity .5s; }
+  #feed b { color: #8fd3ff; }
+  #feed .head { box-shadow: inset 3px 0 #ffd45e; }
+  #feed .old { opacity: 0; }
+  #streak { left: 0; right: 0; top: 60%; text-align: center; opacity: 0; animation: pop .16s ease-out; }
+  #streak b { display: block; font-size: 32px; color: #ff9f43; }
+  #streak span { font-size: 20px; font-weight: bold; }
+  @keyframes pop { from { transform: scale(1.35); } }
+  #dirs { left: 50%; top: 50%; width: 0; height: 0; }
+  #dirs i { --w: 1; position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; }
+  #dirs i::before { content: ""; position: absolute; left: calc(-60px * var(--w)); top: -172px; width: calc(120px * var(--w)); height: 26px; border-top: 9px solid #ff3b30; border-radius: 50%; }
+  #dirs i.soon::before { border-top: 7px solid #ffd45e; }
+  #radar { left: 24px; top: 178px; width: 156px; height: 156px; }
+  #low { inset: 0; opacity: 0; will-change: opacity; background: linear-gradient(90deg, #b91c1cb0, #b91c1c00 9%, #b91c1c00 91%, #b91c1cb0), linear-gradient(#b91c1cb0, #b91c1c00 15%, #b91c1c00 85%, #b91c1cb0); }
+  #scope { inset: 0; background:
+    linear-gradient(#000, #000) center / 1.5px 84vmin no-repeat, linear-gradient(#000, #000) center / 84vmin 1.5px no-repeat,
+    radial-gradient(circle at center, #ff3b30 0 2.5px, transparent 3px), radial-gradient(circle at center, transparent 41.5vmin, #000 42vmin); }
+  .warm #hurt, .warm #low, .warm #flash, .warm #scope, .warm #hitMark, .warm #loadBar, .warm #dirs i, .warm #numbers span, .warm #streak, .warm #feed, .warm #boss { display: block !important; opacity: .012 !important; } /* 켜자마자 눈에 안 보이게 한 번 그려 둠 */
+  #hitMark { --s: 1; left: 50%; top: 50%; width: 0; height: 0; color: #fff; opacity: 0; transform: rotate(45deg) scale(var(--s)); }
+  #hitMark i { position: absolute; background: currentColor; box-shadow: 0 0 2px #000; }
+  #hitMark i:nth-child(-n+2) { left: -1.5px; width: 3px; height: 10px; } #hitMark i:nth-child(1) { top: -19px; } #hitMark i:nth-child(2) { top: 9px; }
+  #hitMark i:nth-child(n+3) { top: -1.5px; width: 10px; height: 3px; } #hitMark i:nth-child(3) { left: -19px; } #hitMark i:nth-child(4) { left: 9px; }
+  #message { left: 0; right: 0; top: 24%; text-align: center; font-size: 38px; font-weight: bold; opacity: 0; transition: opacity .3s; }
+  #levelUp { left: 0; right: 0; top: 36%; text-align: center; font-size: 44px; font-weight: bold; color: #ffd45e; opacity: 0; transition: opacity .3s; }
+  #levelUp small { display: block; font-size: 20px; color: #fff; }
+  #missions { top: 72px; right: 24px; width: 250px; padding: 10px 14px; background: #0006; border-radius: 8px; font-size: 14px; line-height: 1.8; }
+  #missions div { display: flex; justify-content: space-between; }
+  #missions i { font-style: normal; }
+  #missions .done { color: #86efac; }
+  #missions .gift { color: #ffd45e; }
+  #weapons { left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; gap: 8px; font-size: 15px; white-space: nowrap; }
+  #weapons span { padding: 8px 12px; background: #0006; border-radius: 8px; }
+  #weapons .on { background: #ffd45e; color: #1c2733; font-weight: bold; text-shadow: none; }
+  #prompt { left: 50%; bottom: 150px; transform: translateX(-50%); padding: 12px 22px; background: #0f1c2ae0; border-radius: 12px; font-size: 18px; text-align: center; white-space: nowrap; }
+  #prompt b { display: block; margin-top: 4px; color: #ffd45e; }
+  #lobbyUi { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); text-align: center; }
+  #lookHint { margin-bottom: 12px; font-size: 15px; text-shadow: 0 1px 4px #000; pointer-events: none; }
+  #go { font-size: 28px; padding: 14px 54px; box-shadow: 0 6px 24px #0008; }
+  #keyHelp { right: 24px; bottom: 24px; display: grid; grid-template-columns: auto auto; gap: 5px 16px; padding: 12px 16px; background: #0f1c2ad0; border-radius: 12px; font-size: 14px; line-height: 1.5; text-align: left; white-space: nowrap; }
+  #keyHelp[hidden] { display: none; }
+  #keyHelp b { color: #ffd45e; margin-right: 4px; }
+  #goHome { font-size: 20px; padding: 11px 26px; }
+  #fade { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #05070a; color: #dfe7ee; font-size: 26px; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  #fade.on { opacity: 1; pointer-events: auto; }
+  #go small, #goHome small { font-size: 14px; opacity: .7; margin-left: 6px; }
+  #duel { left: 50%; top: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; padding: 8px 22px; background: #0008; border-radius: 12px; font-size: 18px; white-space: nowrap; }
+  #duel[hidden] { display: none; }
+  #duel b { font-size: 32px; }
+  #duel i { font-style: normal; letter-spacing: 3px; color: #7cc4ff; }
+  #duel span:last-child i { color: #ff8a7a; }
+  #boss { left: 50%; top: 24px; transform: translateX(-50%); width: min(560px, 44vw); text-align: center; font-size: 20px; font-weight: bold; }
+  #boss > div { height: 16px; margin-top: 6px; background: #000a; border: 2px solid #0008; }
+  #boss i { display: block; height: 100%; width: 100%; background: linear-gradient(#f43f5e, #9f1239); transform-origin: 0 50%; will-change: transform; }
+  #flash { inset: 0; opacity: 0; background: #fff; }
+  #hurt { inset: 0; opacity: 0; will-change: opacity; background: linear-gradient(90deg, #e11d48, #e11d4800 17%, #e11d4800 83%, #e11d48), linear-gradient(#e11d48, #e11d4800 28%, #e11d4800 72%, #e11d48); } /* 번짐(box-shadow)은 처음 맞을 때 화면이 멈칫해서 안 씀 */
+  #menu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #0b1b2bb0; padding: 16px; }
+  #panel { box-sizing: border-box; width: 1040px; max-width: 100%; max-height: 100%; overflow: auto; background: #12263a; border-radius: 16px; padding: 20px 32px; text-align: center; }
+  #shop { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #0b1b2bb0; padding: 16px; }
+  #shop > div { display: flex; flex-direction: column; width: 720px; max-width: 100%; height: 100%; max-height: 900px; box-sizing: border-box; background: #12263a; border-radius: 16px; padding: 20px 28px; text-align: center; }
+  #shopTabs { display: flex; gap: 8px; margin-bottom: 8px; }
+  #shopTabs button { flex: 1; padding: 9px 4px; font-size: 15px; background: #1d3750; color: #dcebf7; }
+  #shopTabs button:hover { background: #2b4c6b; }
+  #shopTabs button.on { background: #ffd45e; color: #1c2733; }
+  #shopList { flex: 1; min-height: 0; overflow: auto; padding-right: 8px; margin-bottom: 14px; }
+  #shopNote:empty { display: none; }
+  #shopClose { flex: none; align-self: center; }
+  #shopPoints { margin: 0 0 14px; color: #ffd45e; font-size: 20px; font-weight: bold; }
+  #shopNote { color: #bcd3e6; }
+  #shopList div { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 4px; border-bottom: 1px solid #ffffff1c; text-align: left; font-size: 15px; line-height: 1.5; }
+  #shopList div > span { flex: 1; }
+  #shopList img, #shopList em { flex: none; width: 128px; height: 64px; object-fit: cover; border-radius: 8px; background: #1d3750; display: flex; align-items: center; justify-content: center; font-size: 30px; font-style: normal; }
+  #shopList button { font-size: 15px; padding: 10px 18px; white-space: nowrap; }
+  #maps { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #0b1b2bb0; padding: 16px; }
+  #maps > div { display: flex; flex-direction: column; align-items: center; width: 940px; max-width: 100%; max-height: 100%; background: #12263a; border-radius: 16px; padding: 24px 28px; text-align: center; }
+  #mapsNote { margin: 0 0 16px; color: #bcd3e6; }
+  #mapList { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); grid-auto-rows: max-content; gap: 12px; margin-bottom: 14px; width: 100%; overflow: auto; min-height: 0; }
+  #mapsGo { flex: none; padding: 14px 60px; }
+  #mapsClose { flex: none; margin-top: 10px; font-size: 16px; padding: 8px 24px; }
+  #mapList button { display: flex; flex-direction: column; justify-content: flex-start; position: relative; padding: 0; overflow: hidden; background: #1d3750; color: #fff; border: 4px solid transparent; text-align: left; font-size: 18px; }
+  #mapList button:hover { border-color: #8fb4d3; }
+  #mapList button.on { border-color: #ffd45e; }
+  #mapList button:disabled { opacity: 1; cursor: default; border-color: transparent; }
+  #mapList img { display: block; width: 100%; height: clamp(80px, calc(50vh - 268px), 215px); object-fit: cover; }
+  #mapList button:disabled img { opacity: .45; }
+  #mapList span { display: block; padding: 5px 14px 8px; }
+  #mapList small { display: block; font-size: 14px; font-weight: normal; color: #bcd3e6; }
+  #mapList b { position: absolute; right: 10px; top: 10px; padding: 4px 12px; border-radius: 8px; background: #0f1c2ad0; font-size: 15px; }
+  #mapList .on b { background: #ffd45e; color: #1c2733; }
+  #pick { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #0b1b2ba0; padding: 16px; }
+  #pick > div { display: flex; flex-direction: column; align-items: center; width: 1080px; max-width: 100%; max-height: 100%; background: #12263af2; border-radius: 16px; padding: 24px 28px; text-align: center; }
+  #pick p { margin: 0 0 16px; color: #bcd3e6; }
+  #pickList { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; width: 100%; margin-bottom: 16px; align-items: start; overflow: auto; min-height: 0; }
+  #pickList.many { grid-template-columns: 3fr 1fr 1fr 1fr; }
+  #pickList div div { display: grid; gap: 8px; }
+  #pickList.many > div:first-child div { grid-template-columns: 1fr 1fr 1fr; }
+  #pickGo { flex: none; }
+  #pickList h2 { margin: 0 0 8px; font-size: 15px; color: #ffd45e; }
+  #pickList button { display: block; width: 100%; padding: 4px; font-size: 14px; background: #1d3750; color: #fff; border: 3px solid transparent; }
+  #pickList button:hover { border-color: #8fb4d3; }
+  #pickList button.on:hover { border-color: #ffd45e; }
+  #pickList button.on { border-color: #ffd45e; }
+  #pickList img, #pickList em { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 2.1; object-fit: cover; font-size: 44px; font-style: normal; }
+  #pickList small { display: block; font-size: 12px; font-weight: normal; color: #ffd45e; height: 16px; }
+  h1 { margin: 0 0 6px; font-size: 32px; }
+  #sub { margin: 0 0 18px; color: #bcd3e6; line-height: 1.5; white-space: pre-line; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 15px; text-align: left; }
+  td { padding: 5px 4px; border-bottom: 1px solid #ffffff1c; }
+  td:first-child { width: 42%; color: #ffd45e; font-weight: bold; }
+  body.noarrow, body.noarrow canvas { cursor: none; }
+  button { font: bold 20px "Malgun Gothic", sans-serif; padding: 12px 40px; border: 0; border-radius: 10px; background: #ffd45e; color: #1c2733; cursor: pointer; }
+  #buttons { margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  [hidden] { display: none !important; }
+  button.second { background: #38bdf8; }
+  button.second:hover { background: #7dd3fc; }
+  button:hover { background: #ffe08a; }
+  button:disabled { opacity: .5; cursor: default; }
+  label { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; font-size: 15px; }
+  label b { width: 46px; text-align: right; color: #ffd45e; }
+  input { flex: 1; }
+  /* 창이 작으면 화면 표시를 함께 작게 해서 서로 가려지지 않게 함. --ui는 game.js가 창 크기로 정함 */
+  #boss, #duel, #topLeft, #topRight, #missions, #weapons, #hpBox, #ammo, #radar, #feed, #streak, #message, #prompt, #lobbyUi, #keyHelp { zoom: var(--ui, 1); }
+  #hpBox { z-index: 1; }
+  #menu, #shop, #maps, #pick, #friends { z-index: 2; }
+  #friends { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #0b1b2bb0; padding: 16px; }
+  #friends[hidden] { display: none; }
+  #friends > div { box-sizing: border-box; width: 820px; max-width: 100%; max-height: 100%; overflow: auto; background: #12263a; border-radius: 16px; padding: 24px 28px; text-align: center; }
+  #friendsSay { margin: 0 0 16px; color: #ffe9ad; line-height: 1.5; }
+  #friendsBox { margin-bottom: 14px; } #friendsBox > label { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 16px; }
+  #friendsBox h2 { margin: 0 0 10px; font-size: 17px; color: #bcd3e6; }
+  #friendsBox .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  #friendsBox .two > div { display: flex; flex-direction: column; gap: 10px; padding: 14px; background: #1d3750; border-radius: 12px; }
+  #friendsBox .two > .blue { box-shadow: inset 0 4px #38a5e0; } #friendsBox .two > .red { box-shadow: inset 0 4px #e0574a; }
+  #friendsBox .two > button { padding: 30px 12px; font-size: 24px; }
+  #friendsBox small { display: block; margin-top: 4px; font-size: 13px; font-weight: normal; }
+  #friendsBox .two span, #friendsBox .blue button, #friendsBox .red button { padding: 9px 8px; border-radius: 8px; background: #0f1c2a; color: #fff; font: bold 17px "Malgun Gothic", sans-serif; }
+  #friendsBox .two span.empty { color: #7f9ab0; font-weight: normal; }
+  #friendsBox input { flex: none; box-sizing: border-box; width: 220px; max-width: 100%; align-self: center; padding: 10px 12px; border: 2px solid #48698a; border-radius: 8px; background: #0f1c2a; color: #fff; font: bold 18px "Malgun Gothic", sans-serif; text-align: center; }
+  #friendsBox .code b { font-size: 38px; letter-spacing: 4px; color: #ffd45e; vertical-align: middle; user-select: text; }
+  #friendsBox .code { margin: 0 0 12px; }
+  #friendsBox .where { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 8px 0 14px; }
+  #friendsBox .where > * { display: block; overflow: hidden; padding: 0 0 6px; border: 3px solid transparent; border-radius: 10px; background: #1d3750; color: #fff; font: bold 14px "Malgun Gothic", sans-serif; }
+  #friendsBox .where > .on { border-color: #ffd45e; } #friendsBox .where img { display: block; width: 100%; height: 66px; object-fit: cover; margin-bottom: 5px; }
+  #friendsBox button:disabled { opacity: .45; cursor: default; }
+  @media (max-width: 600px) { #friendsBox .two { grid-template-columns: 1fr; } #friendsBox .where { grid-template-columns: 1fr 1fr; } }
+  #panel h1 { margin: 0 0 4px; } #panel #sub { margin: 0 0 12px; }
+  #menuGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 8px 36px; align-items: start; }
+  #menuGrid h2 { margin: 0 0 12px; font-size: 16px; color: #bcd3e6; text-align: left; }
+  #menuGrid table { font-size: 14px; margin: 0; } #menuGrid td { padding: 2px 4px; }
+  #sets label > span { width: 116px; text-align: left; flex: none; } #sets label { margin-bottom: 18px; } #sets select { flex: 1; font: inherit; padding: 6px 10px; color: #fff; background: #1d3750; border: 1px solid #ffffff30; border-radius: 8px; }
+  #sets input { accent-color: #ffd45e; min-width: 0; }
+  #reset { font-size: 14px; padding: 8px 18px; background: #1d3750; color: #dcebf7; } #reset:hover { background: #2b4c6b; }
+  button small { font-size: .72em; opacity: .7; }
+  #shop *, #maps *, #pick *, #panel { scrollbar-width: thin; scrollbar-color: #48698a transparent; }
+  /* 시작 화면: 글씨는 KILL OR DIE와 작은 감사합니다만. 움직임은 불러오는 동안에도 끊기지 않게 transform과 opacity만 씀 */
+  #intro { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; overflow: hidden; background: radial-gradient(circle at 50% 50%, #3a0a0c 0, #140405 45%, #050202 80%); transition: opacity .7s, transform .9s; }
+  #intro.gone { opacity: 0; transform: scale(1.12); pointer-events: none; }
+  #intro::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 52%, #b3121766 0, #b3121700 55%); will-change: opacity; animation: glow 1.7s ease-in-out infinite alternate; }
+  #intro p { position: absolute; left: 0; right: 0; top: calc(50% + min(14vw, 31vh)); margin: 0; text-align: center; font-size: max(15px, min(2vw, 4vh)); letter-spacing: .3em; text-indent: .3em; color: #cbbdae; will-change: opacity; animation: thanks .8s 1.1s both; }
+  @keyframes thanks { from { opacity: 0; } to { opacity: 1; } }
+  #intro > div { position: relative; display: flex; align-items: center; gap: .16em; font: 400 min(21vw, 46vh)/1 Impact, "Arial Black", sans-serif; will-change: transform; animation: breathe 3.4s ease-in-out .9s infinite alternate; }
+  #intro span { display: block; will-change: transform, opacity; animation: slam .32s cubic-bezier(.2, .9, .3, 1) both; }
+  #intro b { display: block; padding: .04em; font-weight: 400; color: #efe6da; filter: url(#worn); }
+  #intro span:nth-child(2) { animation-delay: .38s; font-size: .4em; }
+  #intro span:nth-child(2) b { color: #d9cbbb; filter: none; }
+  #intro span:nth-child(3) { animation-delay: .72s; }
+  #intro span:nth-child(3) b { color: #d3161c; }
+  @keyframes slam { from { transform: scale(2.6); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes breathe { from { transform: scale(1); } to { transform: scale(1.05); } }
+  @keyframes glow { from { opacity: .25; } to { opacity: 1; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="intro"><svg width="0" height="0" style="position:absolute"><filter id="worn" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".035 .05" numOctaves="4" seed="7" result="n"/><feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -14 9.9" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="t"/><feTurbulence type="fractalNoise" baseFrequency=".5 .012" numOctaves="2" seed="3" result="s"/><feColorMatrix in="s" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -14 11" result="k"/><feComposite in="t" in2="k" operator="in"/></filter></svg><div><span><b>KILL</b></span><span><b>OR</b></span><span><b>DIE</b></span></div><p>감사합니다</p></div>
+<div id="hud" hidden>
+  <div class="hud" id="boss" hidden>거대 좀비<div><i id="bossHp"></i></div></div>
+  <div class="hud" id="duel" hidden></div>
+  <div class="hud" id="flash"></div>
+  <div class="hud" id="hurt"></div>
+  <div class="hud" id="topLeft"><b id="wave"></b><br><span id="level"></span> · <span id="points"></span><br><span id="score"></span><br><span id="left"></span></div>
+  <div class="hud" id="topRight"><span id="view"></span> · B키로 바꾸기 · O키로 설정<small id="made" style="display:block;text-align:right;font-size:11px;opacity:.6"></small></div>
+  <div class="hud" id="missions"></div>
+  <div class="hud" id="weapons"></div>
+  <div class="hud" id="levelUp"></div>
+  <div class="hud" id="hpBox"><span id="hpText"></span><div id="hpBar"><div id="hpFill"></div></div></div>
+  <div class="hud" id="ammo"></div>
+  <div class="hud" id="scope" hidden></div>
+  <div class="hud" id="low"></div>
+  <div class="hud" id="dirs"></div>
+  <div class="hud" id="numbers"></div>
+  <canvas class="hud" id="radar"></canvas>
+  <div class="hud" id="feed"></div>
+  <div class="hud" id="streak"></div>
+  <div class="hud" id="blocked" hidden><i></i><i></i></div>
+  <div class="hud" id="cross"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="hud" id="loadBar"><i></i></div>
+  <div class="hud" id="hitMark"><i></i><i></i><i></i><i></i></div>
+  <div class="hud" id="message"></div>
+  <div class="hud" id="prompt" hidden></div>
+  <div class="hud" id="keyHelp" hidden>
+    <span><b>W A S D</b> 움직이기</span><span><b>마우스</b> 둘러보기</span><span><b>Shift</b> 달리기</span>
+    <span><b>스페이스</b> 점프 (두 번)</span><span><b>C</b> 앉기</span><span><b>뛰다가 C</b> 슬라이딩</span>
+    <span><b>왼쪽 클릭</b> 공격</span><span><b>오른쪽 클릭</b> 조준</span><span><b>R</b> 재장전</span>
+    <span><b>1 2 3 4</b> 무기 바꾸기</span><span><b>F</b> 주먹 <b style="margin-left:8px">G</b> 수류탄</span><span><b>Q</b> 바로 전 무기</span>
+    <span><b>B</b> 1인칭 / 3인칭</span><span><b>O</b> 설정</span>
+  </div>
+  <div id="lobbyUi" hidden>
+    <div id="lookHint">화면을 클릭하면 마우스로 둘러볼 수 있어요</div>
+    <button id="go">▶ 플레이 <small>P키</small></button>
+    <button id="goHome" hidden>로비로 돌아가기 <small>H키</small></button>
+  </div>
+</div>
+<div id="fade"></div>
+<div id="shop" hidden><div>
+  <h1>무기 상점</h1>
+  <p id="shopPoints"></p>
+  <div id="shopTabs"></div>
+  <div id="shopList"></div>
+  <p id="shopNote"></p>
+  <button id="shopClose">닫기 <small>E키</small></button>
+</div></div>
+<div id="maps" hidden><div>
+  <h1 id="mapsTitle"></h1>
+  <p id="mapsNote"></p>
+  <div id="mapList"></div>
+  <button id="mapsGo"></button>
+  <button id="mapsClose" class="second">로비로 돌아가기</button>
+</div></div>
+<div id="friends" hidden><div>
+  <h1 id="friendsTitle"></h1>
+  <p id="friendsSay" role="status"></p>
+  <div id="friendsBox"></div>
+  <button id="friendsBack" class="second"></button>
+</div></div>
+<div id="pick" hidden><div>
+  <h1 id="pickTitle"></h1>
+  <p id="pickNote"></p>
+  <div id="pickList"></div>
+  <button id="pickGo"></button>
+</div></div>
+<div id="menu"><div id="panel">
+  <h1 id="title">준이 게임</h1>
+  <p id="sub"></p>
+  <div id="menuGrid"><div id="sets">
+  <div id="buttons">
+    <button id="play" disabled>계속하기</button>
+    <button id="home" class="second" hidden>로비로 가기</button>
+  </div>
+  <label><span>마우스 빠르기</span><input id="sens" type="range" min="0.3" max="2.5" step="0.05" value="1"><b></b></label>
+  <label><span>조준할 때 빠르기</span><input id="aimSens" type="range" min="0.3" max="2.5" step="0.05" value="1"><b></b></label>
+  <label><span>마우스 가속</span><select id="rawMouse"><option value="1">끄기 (정확한 조준)</option><option value="0">켜기 (윈도우 설정대로)</option></select></label>
+  <label><span>시야 넓이</span><input id="fov" type="range" min="65" max="100" step="1" value="75"><b></b></label>
+  <label><span>소리 크기</span><input id="volume" type="range" min="0" max="1" step="0.05" value="1"><b></b></label>
+  <label><span>그래픽</span><select id="quality"><option value="auto">자동</option><option value="low">낮음 (가장 빠름)</option><option value="normal">보통</option><option value="high">높음</option></select></label>
+  <button id="reset">처음 값으로</button>
+  </div>
+  <div><h2>키 설명</h2>
+  <table>
+    <tr><td>W A S D / 마우스</td><td>움직이기 / 둘러보기</td></tr>
+    <tr><td>왼쪽 클릭</td><td>공격하기</td></tr>
+    <tr><td>오른쪽 클릭 / E</td><td>조준하기 (수류탄은 날아갈 길 보기, 무기에 따라 특별한 공격)</td></tr>
+    <tr><td>1 2 3 4 / 휠</td><td>주무기, 보조무기, 근접 무기, 던지는 무기</td></tr>
+    <tr><td>B</td><td>1인칭 / 3인칭 바꾸기</td></tr>
+    <tr><td>스페이스 / Shift</td><td>점프 / 달리기</td></tr>
+    <tr><td>공중에서 스페이스</td><td>이단 점프</td></tr>
+    <tr><td>벽 앞에서 스페이스 꾹</td><td>벽타기 (앞으로 가면서)</td></tr>
+    <tr><td>Shift로 뛰다가 C</td><td>슬라이딩 (서서 C는 앉기)</td></tr>
+    <tr><td>R</td><td>재장전</td></tr>
+    <tr><td>F / G</td><td>바로 주먹 / 바로 수류탄</td></tr>
+    <tr><td>Q</td><td>바로 전 무기 꺼내기</td></tr>
+    <tr><td>V</td><td>무기 살펴보기</td></tr>
+    <tr><td>H</td><td>도시에서 로비로 돌아가기</td></tr>
+    <tr><td>O</td><td>설정 (그래픽, 마우스, 시야, 소리)</td></tr>
+    <tr><td>Esc</td><td>잠깐 멈추기 / 마우스 풀기</td></tr>
+  </table>
+  </div></div>
+</div></div>
+<script src="models/man.js"></script>
+<script src="models/woman.js"></script>
+<script src="models/zombie1.js"></script>
+<script src="models/zombie2.js"></script>
+<script src="models/zombie3.js"></script>
+<script src="models/gun-ak47.js"></script>
+<script src="models/gun-luger.js"></script>
+<script src="models/gun-makarov.js"></script>
+<script src="models/gun-grease.js"></script>
+<script src="models/gun-suomi.js"></script>
+<script src="models/gun-m700.js"></script>
+<script src="models/gun-m4.js"></script>
+<script src="models/gun-shotgun.js"></script>
+<script src="models/gun-frag.js"></script>
+<script src="models/gun-flashbang.js"></script>
+<script src="models/gun-revolver.js"></script>
+<script src="models/gun-rpg.js"></script>
+<script src="models/gun-flame.js"></script>
+<script src="models/gun-rifle762.js"></script>
+<script src="models/gun-p38.js"></script>
+<script src="models/motion.js"></script>
+<script src="models/moves.js"></script>
+<script src="models/hospital-moves.js"></script>
+<script src="models/ward1.js"></script>
+<script src="models/ward2.js"></script>
+<script src="models/ward3.js"></script>
+<script src="models/doctor.js"></script>
+<script src="models/lobby-tex.js"></script>
+<script src="models/lobby-props.js"></script>
+<script src="models/lobby-sky.js"></script>
+<script src="models/house-tex.js"></script>
+<script src="models/house-props.js"></script>
+<script src="models/house-sky.js"></script>
+<script src="models/sounds.js"></script>
+<script src="models/steps.js"></script>
+<script src="models/air-sounds.js"></script>
+<script src="models/hit-sounds.js"></script>
+<script src="models/hospital-sounds.js"></script>
+<script src="models/hospital-tex.js"></script>
+<script src="models/hospital-props.js"></script>
+<script src="models/map-pics.js"></script>
+<script src="pictures.js?v=01012059"></script>
+<script src="gear.js?v=01012059"></script>
+<script src="giant.js?v=01012059"></script>
+<script src="patients.js?v=01012059"></script>
+<script src="characters.js?v=01012059"></script>
+<script src="realguns.js?v=01012059"></script>
+<script src="guns.js?v=01012059"></script>
+<script src="lobby.js?v=01012059"></script>
+<script src="house.js?v=01012059"></script>
+<script src="ladders.js?v=01012059"></script>
+<script src="rooftop.js?v=01012059"></script>
+<script src="hospital.js?v=01012059"></script>
+<script src="fire.js?v=01012059"></script>
+<script src="decor.js?v=01012059"></script>
+<script src="haunt.js?v=01012059"></script>
+<script src="toys.js?v=01012059"></script>
+<script src="feel.js?v=01012059"></script>
+<script src="made-sounds.js?v=01012059"></script>
+<script src="sounds.js?v=01012059"></script>
+<script src="together.js?v=01012059"></script>
+<script src="carry.js?v=01012059"></script>
+<script src="game.js?v=01012059"></script>
+</body>
+</html>
