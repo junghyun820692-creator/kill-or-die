@@ -35,7 +35,7 @@ const WEAPONS = [
 ];
 // 상점에서 포인트로 사는 무기. 한 줄 추가하면 상점에 바로 나와요.
 // price: 가격(포인트), slot: 들어갈 칸(1~4), look: 생김새, note: 상점에 보이는 설명
-const MADE = '1월 1일 23:58'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
+const MADE = '1월 1일 23:59'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
 const SHOP_WEAPONS = [
   { id: 'karambit', name: '카람빗', price: 30, slot: 3, look: 'karambit', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'heavy', note: '오른쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
   { id: 'balisong', name: '발리송', price: 30, slot: 3, look: 'balisong', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'flip', note: '오른쪽 클릭: 돌리기, 돌리면서 왼쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
@@ -4992,7 +4992,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     if (e.movementY > 0) risen = Math.max(0, risen - e.movementY * k); // 손으로 이미 내렸으면 그만큼은 저절로 내려오지 않음
   });
   document.addEventListener('mousedown', (e) => {
-    if (state !== 'play' || e.target.closest('button, input')) return;
+    if (waiting || state !== 'play' || e.target.closest('button, input')) return;
     if (!locked()) { lockMouse(freeMouse); if (!freeMouse) return; }
     if (e.button === 0) mouse.fire = mouse.click = true;
     if (e.button === 2) { mouse.hold = true; if (weapon.alt) mouse.alt = true; else mouse.aim = true; }
@@ -5076,7 +5076,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     waiting = false; removeEventListener('keydown', introKey, true);
     $('enter').blur(); $('intro').classList.add('gone'); startAudio(); sound.play('sting', { vol: 0.6, vary: 0 });
     if (greet) message(greet, 6);
-    setTimeout(() => $('intro')?.remove(), 900); lockMouse();
+    setTimeout(() => $('intro')?.remove(), 900); lockMouse(true);
   }
   function introKey(e) { // 시작하기 전에는 뒤에 있는 로비가 키를 듣지 않게
     e.stopImmediatePropagation();
