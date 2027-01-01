@@ -1,4 +1,10 @@
 // 로비에 쓰는 실제 사진 재질, 하늘, 소품. 재료는 models/lobby-*.js 에 있고 출처는 models/LOBBY-LICENSE.md 에 있어요.
+// 낡은 등의 깜빡임: i번 등이 t초에 얼마나 밝은지(0.12~1). 밝기는 0.25초마다 한 번만 바뀌어서 가장 빨라도 1초에 2번 깜빡임 (3번보다 빠르면 눈과 몸에 나쁨)
+window.oldLamp = (i, t) => {
+  const h = (n) => { const v = Math.sin(n * 12.9898 + i * 78.233) * 43758.5453; return v - Math.floor(v); }, s = t / 0.25 + i * 0.61, k = Math.floor(s);
+  const at = (n) => h(Math.floor(n / 16) + 5000) < 0.42 && h(n) < 0.45 ? 0.12 : 1, f = Math.min(1, (s - k) * 2.2), a = at(k - 1); // 3초쯤씩 묶어서 잠잠한 때와 깜빡이는 때가 번갈아 옴
+  return a + (at(k) - a) * f * f * (3 - 2 * f);
+};
 window.createLobbyKit = async function (THREE, { name: NAME = 'LOBBY', turn: TURN = -0.555, cover = 1.5, dark = 1, mist = 0 } = {}) { // TURN: 하늘을 돌리는 정도 (1 = 한 바퀴), cover: 하늘 사진이 담은 높이, mist: 지평선 안개 색
   const SKY = window[NAME + '_SKY'], TEX = window[NAME + '_TEX'], DATA = window[NAME + '_PROPS'];
   if (!TEX || !DATA) throw new Error('models/lobby-*.js 나 house-*.js 파일이 없어요');
@@ -58,7 +64,7 @@ window.createLobbyKit = async function (THREE, { name: NAME = 'LOBBY', turn: TUR
       const mesh = new THREE.InstancedMesh(part.geo, part.mat, spots.length);
       spots.forEach(([x, y, z, turn = 0, size = 1, tilt = 0, roll = 0], i) => mesh.setMatrixAt(i, m.compose(p.set(x, y, z), q.setFromEuler(e.set(tilt, turn, roll)), s.setScalar(size))));
       mesh.castShadow = !part.kind || part.kind === 'alpha';
-      mesh.receiveShadow = mesh.castShadow;
+      mesh.receiveShadow = mesh.castShadow; mesh.userData.kind = part.kind;
       mesh.computeBoundingSphere();
       group.add(mesh);
     }

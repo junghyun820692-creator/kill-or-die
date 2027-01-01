@@ -263,9 +263,9 @@ window.createCity = async function (THREE, { kit, lobbyKit, houseKit }) {
     window.dressStreet(THREE, { B0, M, canvas, picture, FONT, flat, light: lobbyKit.light, G, solid, boxes: building.boxes, fronts, stains, feet, entries, R0, R1, S1, B, LOW, onRoad, LADDER });
     B0.flush(); B0.plant(trees);
     lobbyKit.place(G, props);
-    glowDots = B0.glow(lamps);
+    glowDots = B0.glow(lamps); { let n = 0; for (const q of lamps) if (q[3]) q.dot = n++; }
     for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffbf7d, 0, 15, 1.5); G.add(l); lights.push({ l, spot: null }); }
-    const sky = new THREE.Mesh(lobbyKit.sky.geometry, lobbyKit.sky.material); sky.frustumCulled = false; sky.renderOrder = -10; sky.onBeforeRender = (r, s, c) => sky.matrixWorld.setPosition(c.matrixWorld.elements[12], c.matrixWorld.elements[13], c.matrixWorld.elements[14]); G.add(sky);
+    G.add(window.createNight(THREE, { haze: 0x17151c, moon: [-38, 20, -14], tint: [1, 0.42, 0.34], cloud: [0.34, 0.24, 0.25], high: [0.016, 0.016, 0.03], hills: [] }));
     lawn(); people();
   }
   const signals = [], lightsOn = [];
@@ -282,7 +282,7 @@ window.createCity = async function (THREE, { kit, lobbyKit, houseKit }) {
 
   // ---------- 시민 ----------
   const folks = [], LINES = {
-    walk: ['안녕하세요! 오늘 날씨 참 좋네요.', '저는 집에 가는 길이에요.', '어, 옥상에서 내려왔어요?', '저녁 뭐 먹을까 고민이에요.', '분수 봤어요? 공원에 있어요.', '시장에 가면 호떡이 맛있어요!', '차 조심해요!', '요즘 정신병원에서 이상한 소리가 난대요...', '그 옷 멋지네요!', '사다리 높던데, 안 무서웠어요?'],
+    walk: ['안녕하세요. 이렇게 어두운데 혼자 다녀요?', '오늘따라 달이 빨개요. 빨리 집에 가야겠어요.', '어, 옥상에서 내려왔어요?', '저녁 뭐 먹을까 고민이에요.', '분수 봤어요? 공원에 있어요.', '시장에 가면 호떡이 맛있어요!', '차 조심해요!', '요즘 정신병원에서 이상한 소리가 난대요...', '그 옷 멋지네요!', '사다리 높던데, 안 무서웠어요?'],
     talk: ['우리 지금 이야기 중이었어요.', '어제 폐가 앞에서 좀비를 봤대요!', '너도 같이 놀래?', '이 동네는 밤이 예뻐요.'],
     sell: ['어서 오세요! 싱싱해요!', '하나 사 가세요!', '오늘 만든 거예요, 맛있어요!', '구경만 해도 괜찮아요!'],
     rest: ['분수 소리가 참 시원하죠?', '여기서 잠깐 쉬고 있어요.', '오늘 공원에 사람이 많네요.'],
@@ -494,9 +494,11 @@ window.createCity = async function (THREE, { kit, lobbyKit, houseKit }) {
     for (const f of folks) updateFolk(f, dt, player, time, tick, open);
     if (Math.hypot(player.pos.x + 51, player.pos.z - 2) < 60) { const P = drops.geometry.attributes.position; spray.forEach((s, i) => { s.t = (s.t + dt * 0.95) % 1; const t = s.t, far = s.k ? 1.6 * s.v : 2.6 * s.v, r = 0.05 + t * far, y = s.k ? 1.72 + (2.6 * t - 4.4 * t * t) * 1.0 : 1.72 + (3.6 * t - 5.2 * t * t); P.setXYZ(i, -51 + Math.cos(s.a) * r, Math.max(0.52, y), 2 + Math.sin(s.a) * r); }); P.needsUpdate = true; for (const t of water) t.offset.set(time * 0.03, time * 0.045); }
     // 가까운 가로등 여섯 개만 진짜로 비춤
-    const jumped = Math.abs(player.pos.x - lastX) > 60; lastX = player.pos.x; if (jumped) for (const o of lights) { o.off = true; o.l.intensity = 0; } // 가게를 드나들 때는 등을 바로 바꿈
-    if (tick % 12 === 1 || jumped) { const l = lamps.filter((q) => q[4]).map((q) => [q, Math.hypot(q[0] - player.pos.x, q[2] - player.pos.z)]).sort((a, b) => a[1] - b[1]).slice(0, 6).map((q) => q[0]); for (const o of lights) if (o.spot && !l.includes(o.spot)) o.off = true; for (const q of l) if (!lights.some((o) => o.spot === q && !o.off)) { const o = lights.find((v) => !v.spot || (v.off && (v.l.intensity < 1 || jumped))); if (o) { o.spot = q; o.off = false; o.l.position.set(q[0], q[1] - 0.15, q[2]); o.l.color.setHex(q[6] || 0xffbf7d); } } }
-    for (const o of lights) { const g = o.spot && !o.off ? 26 * (o.spot[5] || 1) : 0; o.l.intensity += (g - o.l.intensity) * (jumped ? 1 : 1 - Math.exp(-6 * dt)); }
+    const jumped = Math.abs(player.pos.x - lastX) > 60; lastX = player.pos.x; if (jumped) for (const o of lights) { o.off = true; o.l.intensity = o.base = 0; } // 가게를 드나들 때는 등을 바로 바꿈
+    if (tick % 12 === 1 || jumped) { const l = lamps.filter((q) => q[4]).map((q) => [q, Math.hypot(q[0] - player.pos.x, q[2] - player.pos.z)]).sort((a, b) => a[1] - b[1]).slice(0, 6).map((q) => q[0]); for (const o of lights) if (o.spot && !l.includes(o.spot)) o.off = true; for (const q of l) if (!lights.some((o) => o.spot === q && !o.off)) { const o = lights.find((v) => !v.spot || (v.off && ((v.base || 0) < 1 || jumped))); if (o) { o.spot = q; o.off = false; o.l.position.set(q[0], q[1] - 0.15, q[2]); o.l.color.setHex(q[6] || 0xffbf7d); } } }
+    { const sz = glowDots.geometry.attributes.size; let moved = false; // 거리의 가로등은 낡아서 가끔 깜빡임
+      lamps.forEach((q, i) => { if (q[3] !== 2.8) return; const k = window.oldLamp(i, time), was = q.k ?? 1; q.k = k; if (k !== was) { sz.array[q.dot] = 2.8 * (0.25 + 0.75 * k); moved = true; } }); if (moved) sz.needsUpdate = true; }
+    for (const o of lights) { const g = o.spot && !o.off ? 26 * (o.spot[5] || 1) : 0; o.base = (o.base || 0) + (g - (o.base || 0)) * (jumped ? 1 : 1 - Math.exp(-6 * dt)); o.l.intensity = o.base * (o.spot ? o.spot.k ?? 1 : 1); }
     const p = Math.floor(time / 6) % 2 ? 2 : Math.floor(time / 1.5) % 4 === 3 ? 1 : 0; if (p !== phase) { phase = p; lightsOn.forEach(([m, on, off], i) => { m.material = i === p ? on : off; }); }
   }
   return { build, update, push, entries, get rooms() { return rooms; }, get view() { return inner.view; }, nearby, hail, startle, carNear, takeCar, leaveCar, tidyCars, drive, floorAt, folks, drivers, doors, LADDER, ROOF, HALF, start: [LADDER.stand, ROOF - 2.3, LADDER.z] };

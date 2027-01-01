@@ -76,16 +76,16 @@ window.createClimbs = (THREE, { building, solid }) => {
   return { ladder, deck, brace, rod, box, finish, mats: S };
 };
 // 밤하늘: 달과 천천히 흐르는 구름, 멀리 보이는 산과 숲. haze: 안개 색(맵의 sky 색과 같게), moon: 달이 있는 쪽
-window.createNight = (THREE, { haze, moon, high = [0.02, 0.035, 0.065], cloud = [0.3, 0.36, 0.42], hills = [[118, 26, 0.8], [104, 17, 0.52]], pines = 1 }) => {
+window.createNight = (THREE, { haze, moon, tint = [1, 1, 1], town = false, high = [0.02, 0.035, 0.065], cloud = [0.3, 0.36, 0.42], hills = [[118, 26, 0.8], [104, 17, 0.52]], pines = 1 }) => {
   const N = window.createNight.noise ??= (() => { // 이어 붙여도 이음매가 없는 구름 그림
     const n = 512, c = document.createElement('canvas'), g = c.getContext('2d'), out = g.createImageData(n, n), sum = new Float32Array(n * n); c.width = c.height = n; let s = 91; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let o = 0, cell = 4, amp = 0.5; o < 6; o++, cell *= 2, amp *= 0.55) { const v = Float32Array.from({ length: cell * cell }, r), k = cell / n; for (let y = 0; y < n; y++) { const fy = y * k, y0 = fy | 0, y1 = (y0 + 1) % cell, ty = fy - y0, sy = ty * ty * (3 - 2 * ty); for (let x = 0; x < n; x++) { const fx = x * k, x0 = fx | 0, x1 = (x0 + 1) % cell, tx = fx - x0, sx = tx * tx * (3 - 2 * tx), a = v[y0 * cell + x0], b = v[y1 * cell + x0]; sum[y * n + x] += amp * ((a + (v[y0 * cell + x1] - a) * sx) * (1 - sy) + (b + (v[y1 * cell + x1] - b) * sx) * sy); } } }
     for (let i = 0; i < n * n; i++) { const v = sum[i] / 1.08 * 255; out.data.set([v, v, v, 255], i * 4); } g.putImageData(out, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
   })();
   const time = { value: 0 }, V = (a) => new THREE.Vector3(...a), sky = new THREE.Mesh(new THREE.SphereGeometry(150, 48, 32), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { noise: { value: N }, time, haze: { value: new THREE.Color(haze) }, high: { value: V(high) }, cloud: { value: V(cloud) }, moon: { value: V(moon).normalize() } },
+    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { noise: { value: N }, time, haze: { value: new THREE.Color(haze) }, high: { value: V(high) }, cloud: { value: V(cloud) }, moon: { value: V(moon).normalize() }, tint: { value: V(tint) } },
     vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform sampler2D noise; uniform float time; uniform vec3 haze, high, cloud, moon; varying vec3 d;
+    fragmentShader: `uniform sampler2D noise; uniform float time; uniform vec3 haze, high, cloud, moon, tint; varying vec3 d;
       float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       void main() {
         vec3 v = normalize(d); float y = max(v.y, 0.0), md = max(dot(v, moon), 0.0);
@@ -94,15 +94,26 @@ window.createNight = (THREE, { haze, moon, high = [0.02, 0.035, 0.065], cloud = 
         float n = texture2D(noise, a).r * 0.68 + texture2D(noise, b).r * 0.32, cover = smoothstep(0.44, 0.66, n), thick = smoothstep(0.5, 0.8, n);
         vec2 g = vec2(atan(v.x, v.z) * 70.0, v.y * 100.0), id = floor(g); float s = step(0.986, h(id));
         c += vec3(0.8, 0.86, 1.0) * s * smoothstep(0.24, 0.0, length(fract(g) - 0.5)) * smoothstep(0.1, 0.35, y) * h(id + 3.0) * (1.0 - cover);
-        vec3 face = vec3(0.95, 0.97, 1.0) * (0.78 + 0.3 * texture2D(noise, (v.xy - moon.xy) * 9.0).r); c = mix(c, face, smoothstep(0.99905, 0.99925, md));
+        vec3 face = tint * vec3(0.95, 0.97, 1.0) * (0.78 + 0.3 * texture2D(noise, (v.xy - moon.xy) * 9.0).r); c = mix(c, face, smoothstep(0.99905, 0.99925, md));
         vec3 lit = cloud * (0.16 + 0.5 * pow(md, 5.0) + 1.5 * pow(md, 60.0)) * (1.25 - 0.75 * thick);
         c = mix(c, lit, cover * (0.9 - 0.25 * smoothstep(0.995, 0.9995, md)));
-        c += vec3(0.42, 0.5, 0.6) * (0.35 * pow(md, 220.0) + 0.12 * pow(md, 24.0));
+        c += tint * vec3(0.42, 0.5, 0.6) * (0.35 * pow(md, 220.0) + 0.12 * pow(md, 24.0));
         gl_FragColor = vec4(mix(haze, c, smoothstep(0.03, 0.4, v.y)), 1.0);
         #include <colorspace_fragment>
       }` }));
   sky.frustumCulled = false; sky.renderOrder = -10; const m4 = (o) => { o.onBeforeRender = (r, s, c) => { time.value = performance.now() / 1000; const e = c.matrixWorld.elements; o.matrixWorld.setPosition(e[12], e[13], e[14]); o.modelViewMatrix.multiplyMatrices(c.matrixWorldInverse, o.matrixWorld); }; }; m4(sky);
   const all = new THREE.Group(); all.add(sky); let seed = 57; const rnd = (a, b) => { seed = (seed * 16807) % 2147483647; return a + seed / 2147483647 * (b - a); };
+  if (town) { // 불이 거의 꺼진 도시의 검은 모습. 몇 집만 희미하게 켜져 있음
+    const w = 4096, hh = 512, c = document.createElement('canvas'), fog = '#' + new THREE.Color(haze).getHexString(); c.width = w; c.height = hh; const g = c.getContext('2d');
+    for (const [n, shade, lo, hi] of [[90, '#121118', 150, 330], [120, '#0b0a0f', 90, 230]]) for (let i = 0; i < n; i++) {
+      const x = Math.round(rnd(0, w)), bw = Math.round(rnd(26, 84)), bh = Math.round(rnd(lo, hi) * (rnd(0, 1) > 0.9 ? 1.35 : 1)), lit = rnd(0, 1) > 0.72;
+      for (const o of [-w, 0, w]) { if (x + o + bw < 0 || x + o > w) continue; g.fillStyle = shade; g.fillRect(x + o, hh - bh, bw, bh); if (bw > 60) g.fillRect(x + o + bw * 0.4, hh - bh - 26, 3, 26); }
+      if (lit) for (let k = 0; k < 4; k++) { const wx = x + 5 + Math.floor(rnd(0, bw / 9 - 1)) * 9, wy = hh - bh + 9 + Math.floor(rnd(0, bh / 18)) * 12; g.fillStyle = k % 3 ? '#8a5a26' : '#7a2018'; g.fillRect(wx % w, wy, 4, 6); }
+    }
+    const q = g.createLinearGradient(0, hh * 0.55, 0, hh); q.addColorStop(0, fog + '00'); q.addColorStop(1, fog); g.globalCompositeOperation = 'source-atop'; g.fillStyle = q; g.fillRect(0, 0, w, hh);
+    const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(122, 122, 52, 64, 1, true), new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.5, side: THREE.BackSide, fog: false, toneMapped: false, depthWrite: false })); ring.position.y = 10; ring.frustumCulled = false; ring.renderOrder = -9; all.add(ring);
+  }
   hills.forEach(([R, tall, dim], k) => { // 산등성이와 전나무 숲의 검은 모습
     const w = 4096, hh = 256, c = document.createElement('canvas'); c.width = w; c.height = hh; const g = c.getContext('2d'), f = rnd(0, 6), line = (x) => { const a = x / w * Math.PI * 2; return hh * (0.4 + 0.13 * Math.sin(a * 3 + f) + 0.08 * Math.sin(a * 7 + f * 2) + 0.05 * Math.sin(a * 17 + f)); };
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, hh); for (let x = 0; x <= w; x += 4) g.lineTo(x, hh - line(x)); g.lineTo(w, hh); g.fill();

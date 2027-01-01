@@ -35,7 +35,7 @@ const WEAPONS = [
 ];
 // 상점에서 포인트로 사는 무기. 한 줄 추가하면 상점에 바로 나와요.
 // price: 가격(포인트), slot: 들어갈 칸(1~4), look: 생김새, note: 상점에 보이는 설명
-const MADE = '1월 1일 23:59'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
+const MADE = '1월 2일 00:08'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
 const SHOP_WEAPONS = [
   { id: 'karambit', name: '카람빗', price: 30, slot: 3, look: 'karambit', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'heavy', note: '오른쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
   { id: 'balisong', name: '발리송', price: 30, slot: 3, look: 'balisong', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'flip', note: '오른쪽 클릭: 돌리기, 돌리면서 왼쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
@@ -410,7 +410,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
       for (let y = 160; y < h; y += 500) { g.beginPath(); g.moveTo(24, y + 44); g.lineTo(w / 2, y); g.lineTo(w - 24, y + 44); g.stroke(); }
     }, 0.02);
 
-    building.group.add(lobbyKit.sky);
+    building.group.add(window.createNight(THREE, { haze: 0x17151c, moon: [-38, 20, -14], tint: [1, 0.42, 0.34], cloud: [0.34, 0.24, 0.25], high: [0.016, 0.016, 0.03], hills: [], town: true })); // 붉은 달이 뜬 밤
 
     // 대전 자리: 첫 줄 왼쪽 1:1, 오른쪽 2:2, 다음 줄 왼쪽 3:3, 오른쪽 4:4
     for (const [x, z, n, color] of [[-8.5, 11, 1, '#1d8a60'], [8.5, 11, 2, '#2b62b8'], [-8.5, 1, 3, '#94583a'], [8.5, 1, 4, '#b3322f']]) {
@@ -967,7 +967,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     });
     houseKit.leaves(building.group, rnd, tips);
     houseKit.drift(building.group, rnd, HALF);
-    building.group.add(window.createNight(THREE, { haze: 0x3f4c57, moon: [16, 14, -30] }));
+    building.group.add(window.createNight(THREE, { haze: 0x1a2228, moon: [16, 14, -30] }));
     // 아직 켜져 있는 깜빡이는 등불
     const shadeMat = surface('rusty_metal_02', 1, { color: 0x6d7a70, metalness: 0.4, side: THREE.DoubleSide });
     for (const [x, z] of [[-10.5, 1.4], [0, 1], [11, 2.4]]) {
@@ -1026,17 +1026,42 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     }
     for (const m of building.group.children) if (m.isMesh && !m.isInstancedMesh && m !== houseKit.sky && m.geometry.index) m.userData.still = true;
     houseKit.bake(building.group);
+    streetLamps([[-6, 14], [-2, -18]]);
   }
 
   const maps = {
-    lobby: { build: buildLobby, start: [0, 25], sky: 0x8d8791, fog: [70, 260], light: [0xc3cbe0, 0x6e6258, 0.35], glow: 0.85, sun: [0xffc69c, 4.4], sunPos: [-38, 17, -14] },
-    house: { build: buildHouse, start: [0, 20], sky: 0x3f4c57, fog: [7, 52], light: [0xa9c0d6, 0x4a4a40, 0.95], glow: 0.95, even: 5, sun: [0xb9d2f2, 2.3], sunPos: [16, 27, -30] },
+    lobby: { build: buildLobby, start: [0, 25], sky: 0x17151c, fog: [22, 150], light: [0x8fa3c8, 0x4a3a3c, 0.8], glow: 0.4, even: 1.3, sun: [0xd0a49c, 1.7], sunPos: [-38, 17, -14] },
+    house: { build: buildHouse, start: [0, 20], sky: 0x1a2228, fog: [6, 48], light: [0xa9c0d6, 0x4a4a40, 0.6], glow: 0.45, even: 1.9, sun: [0xa9c4ee, 1.6], sunPos: [16, 27, -30] },
   };
   hospital.link.push = (p, r) => pushOut(p, r);
   hospital.link.sound = (s, k, fell) => { const from = heard(new V3(s.x, 0.4, s.z)); if (fell) { sound.play('hitmetal', { vol: 0.7, rate: 0.62, vary: 0.12, most: 3, from }); sound.play('hitwood', { vol: 0.4, rate: 0.6, most: 2, delay: 0.05, from }); } else { sound.play('drag', { vol: 0.2 + 0.4 * k, vary: 0.12, most: 3, from }); if (k > 0.35) sound.play('hitmetal', { vol: 0.35 * k, rate: 0.8, vary: 0.12, most: 2, from }); } };
   const buildHospital = () => hospital.build({ building, solid, decor, addFloor, sign, label, decorKit });
-  Object.assign(maps, { hospital: { build: buildHospital, start: [0, 23.6], sky: 0x0b1113, fog: [9, 46], light: [0xb9cfcb, 0x646a5e, 0.8], glow: 0.32, sun: [0xd6e8e2, 0.95], sunPos: [7, 60, 10] } });
-  let map, field = 'house'; // field: 지금 싸우는 맵
+  Object.assign(maps, { hospital: { build: buildHospital, start: [0, 23.6], sky: 0x070b0c, fog: [8, 42], light: [0xb0c8c2, 0x565c50, 0.68], glow: 0.27, even: 0.6, sun: [0xcfe4dc, 0.75], sunPos: [7, 60, 10] } });
+  let map, field = 'house', studio = null; // field: 지금 싸우는 맵
+  // ---------- 낡은 등 ----------
+  // 맵의 등마다 따로따로 가끔 깜빡임. 둘레에 번지는 빛과 전구도 같이 어두워짐. 도시와 정신병원은 city.js와 hospital.js가 따로 함
+  function oldLamps(m) {
+    const list = [], c = new V3(), q = new THREE.Matrix4(); m.group.updateMatrixWorld(true);
+    const near = (p, far) => { let best = null, d = far; for (const e of list) { const k = Math.hypot(e.p.x - p.x, e.p.z - p.z); if (k < d) { d = k; best = e; } } return best; };
+    const add = (p, l) => { const e = { p: p.clone(), l, power: l ? l.intensity : 0, k: 1, work: [] }; list.push(e); return e; };
+    m.group.traverse((o) => { if (o.isPointLight && o.intensity < 70) add(o.getWorldPosition(c), o); });
+    m.group.traverse((o) => {
+      if (o.isSprite) { const e = near(o.getWorldPosition(c), 8) || add(c), s = o.scale.x; e.work.push((k) => o.scale.setScalar(s * (0.3 + 0.7 * k))); }
+      else if (o.isInstancedMesh && (o.userData.kind === 'bulb' || o.userData.kind === 'glow')) for (let i = 0; i < o.count; i++) { // 전구: 꺼진 순간에는 안 보이게
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); o.getMatrixAt(i, q); o.geometry.boundingBox.getCenter(c).applyMatrix4(q).applyMatrix4(o.matrixWorld);
+        const e = near(c, 8) || add(c), on = q.clone(), off = q.clone().scale(new V3(0.001, 0.001, 0.001)); let lit = true; e.work.push((k) => { const now = k > 0.5; if (now === lit) return; lit = now; o.setMatrixAt(i, now ? on : off); o.instanceMatrix.needsUpdate = true; });
+      } else if (o.isPoints && o.geometry.attributes.size) { const P = o.geometry.attributes.position, z = o.geometry.attributes.size; for (let i = 0; i < P.count; i++) { const e = near(c.fromBufferAttribute(P, i), 2.5); if (!e || Math.abs(e.p.y - c.y) > 2.5) continue; const s = z.getX(i); e.work.push((k) => { z.setX(i, s * (0.25 + 0.75 * k)); z.needsUpdate = true; }); } }
+    });
+    return list;
+  }
+  function flickerLamps(t) {
+    if (!map || town() || ward()) return;
+    (map.old ??= oldLamps(map)).forEach((e, i) => { const k = window.oldLamp(i, t); if (k === e.k) return; e.k = k; if (e.l) e.l.intensity = e.power * k; for (const f of e.work) f(k); });
+  }
+  function streetLamps(list) { // 가로등이 없던 맵에 세우는 낡은 가로등
+    lobbyKit.place(building.group, { lamp: list.map(([x, z]) => [x, 0, z, 0, 0.95]) });
+    for (const [x, z] of list) { solid(x, z, 0.26, 3, 0.26); lobbyKit.halo(building.group, x, 3.12, z, 2.2); const l = new THREE.PointLight(0xffb469, 20, 15, 1.5); l.position.set(x, 3.0, z); building.group.add(l); }
+  }
   const ward = () => map === maps.hospital, town = () => !!map && map === maps.city;
   // 병원 의자: 몸에 부딪히면 밀리고, 뛰어서 부딪히거나 총에 맞으면 넘어짐
   const pushers = [], lastAt = new WeakMap();
@@ -1062,7 +1087,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     skyLight.color.setHex(map.light[0]); skyLight.groundColor.setHex(map.light[1]); skyLight.intensity = map.light[2]; evenLight.intensity = map.even || 0;
     sun.color.setHex(map.sun[0]); sun.intensity = map.sun[1];
     sun.position.set(...map.sunPos);
-    makeBlocked(); fire.day(id === 'desert' ? 1.7 : id === 'lobby' || id === 'city' ? 1.4 : 1);
+    makeBlocked(); fire.day(1);
   }
   const coverMat = mat(0x7b8794);
 
@@ -1859,7 +1884,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
   let picked = false;
   function drawIcons() { // 무기 모습을 미리 작은 그림으로 찍어 둠
     const W = 240, H = 120, room = new THREE.Scene(), eye = new THREE.OrthographicCamera(-0.56, 0.56, 0.28, -0.28, 0.1, 10), sunny = new THREE.DirectionalLight(0xffffff, 3.2), box = new THREE.Box3(), size = new V3();
-    room.background = new THREE.Color(0x1d3750); room.environment = maps.lobby.environment;
+    room.background = new THREE.Color(0x1d3750); room.environment = studio;
     sunny.position.set(3, 4, 1); room.add(sunny, new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6));
     eye.position.set(5, 0, 0); eye.lookAt(0, 0, 0);
     const c = document.createElement('canvas'), g = c.getContext('2d'), ratio = renderer.getPixelRatio(), full = renderer.getSize(new THREE.Vector2());
@@ -4667,7 +4692,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
       }
       return;
     }
-    if (inLobby) return;
+    if (inLobby) { eerie(dt); return; }
     if (map === maps.port) { // 멀리서 들리는 뱃고동과 쇳소리
       for (const [n, a, b, vol] of [['horn', 45, 95, 0.5], ['clank', 11, 26, 0.4], ['squeal', 24, 50, 0.3]]) if ((calls[n] = (calls[n] ?? rand(6, a)) - dt) <= 0) { calls[n] = rand(a, b); farOff = sound.play(n, { vol, vary: 0.08, from: { far: rand(14, 24), side: rand(-1, 1) } }); }
       return;
@@ -4692,6 +4717,10 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
       else sound.play(n, { vol: (n === 'crow' ? 0.3 : 0.34) * (inside ? 0.45 : 1), vary: 0.08, from: { far: from.far * 2, side: from.side } });
     }
   }
+  function eerie(dt) { // 로비와 도시에서도 아주 가끔 멀리서 으스스한 소리가 들림
+    if ((calls.eerie = (calls.eerie ?? 9) - dt) > 0) return; calls.eerie = rand(14, 30);
+    const n = any(['owl', 'crow', 'whisper1', 'sob1', 'creak', 'shriek3']); sound.play(n, { vol: n === 'owl' || n === 'crow' ? 0.3 : 0.2, vary: 0.1, most: 1, from: { far: rand(16, 30), side: rand(-1, 1) } });
+  }
   function ambience() { // 폐가에서는 바람 소리와 풀벌레 소리가 이어짐
     const airNow = town() ? 'city' : inLobby ? 'roof' : ward() ? 'ward' : map === maps.port ? 'port' : map === maps.school ? 'school' : map.ground ? 'desert' : 'house';
     if (airNow === airAt || !sound.ctx || ['wind', 'city', 'car', 'fountain', 'waves', 'hum', 'cricket', 'palms'].some((n) => !sound.buffers[n])) return;
@@ -4699,8 +4728,8 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     for (const v of [...airSound, farOff]) v?.stop(0.8); airSound = []; farOff = null;
     if (airNow === 'ward') airSound = [sound.play('wind', { vol: 0.12, rate: 0.6, loop: true, vary: 0 }), sound.play('hum', { vol: 0.16, loop: true, vary: 0 })];
     else if (airNow === 'port') airSound = [sound.play('wind', { vol: 0.2, rate: 0.8, loop: true, vary: 0 }), sound.play('hum', { vol: 0.07, rate: 0.7, loop: true, vary: 0 }), sound.play('waves', { vol: 0.7, loop: true, vary: 0 })];
-    else if (airNow === 'roof') airSound = [sound.play('wind', { vol: 0.09, rate: 0.75, loop: true, vary: 0 }), sound.play('city', { vol: 0.32, rate: 0.94, loop: true, vary: 0 })];
-    else if (airNow === 'city') airSound = [sound.play('wind', { vol: 0.05, rate: 0.75, loop: true, vary: 0 }), sound.play('city', { vol: 0.75, loop: true, vary: 0 }), sound.play('car', { vol: 0.0001, loop: true, vary: 0, from: { far: 0, side: 0 } }), sound.play('fountain', { vol: 0.0001, loop: true, vary: 0, from: { far: 0, side: 0 } })];
+    else if (airNow === 'roof') airSound = [sound.play('wind', { vol: 0.2, rate: 0.7, loop: true, vary: 0 }), sound.play('city', { vol: 0.16, rate: 0.8, loop: true, vary: 0 })];
+    else if (airNow === 'city') airSound = [sound.play('wind', { vol: 0.15, rate: 0.7, loop: true, vary: 0 }), sound.play('city', { vol: 0.45, rate: 0.9, loop: true, vary: 0 }), sound.play('car', { vol: 0.0001, loop: true, vary: 0, from: { far: 0, side: 0 } }), sound.play('fountain', { vol: 0.0001, loop: true, vary: 0, from: { far: 0, side: 0 } })];
     else if (airNow === 'desert') airSound = [sound.play('wind', { vol: 0.2, rate: 1.12, loop: true, vary: 0 }), sound.play('palms', { vol: 0.12, loop: true, vary: 0 })];
     else if (airNow) airSound = [sound.play('wind', { vol: 0.22, loop: true, vary: 0 }), sound.play('cricket', { vol: 0.09, loop: true, vary: 0 }), airNow === 'school' && sound.play('hum', { vol: 0.0001, rate: 1.2, loop: true, vary: 0 })].filter(Boolean); // 학교 안에서는 낡은 형광등이 웅웅거림
   }
@@ -4730,6 +4759,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
   function step(dt) {
     guard('air', () => { ambience(); tension(); if (state === 'play') airs(dt); });
     guard('scenery', () => { // 꾸미는 것에서 오류가 나도 게임은 멈추지 않게
+    flickerLamps(performance.now() / 1000);
     if (map.update) map.update(dt, performance.now() / 1000);
     else if (town()) { if (state === 'play') guard('city', () => city.update(dt, performance.now() / 1000, player, cityOpen)); }
     else if (map === maps.house) houseKit.update(performance.now() / 1000, camera, LEVELS[level].grass), haunt.update(dt, performance.now() / 1000, camera, player, state === 'play' && !duel && player.hp > 0 ? hauntSay : null); else if (ward()) { hospital.update(dt, performance.now() / 1000, player.pos); if (state === 'play') moveChairs(dt); }
@@ -4739,7 +4769,6 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
       guard('camera', () => { updateCamera(dt); watchMate(dt); });
       if (weapon.alt) mouse.aim = false;
       guard('weapon', () => useWeapon(dt));
-      map.lamps.forEach((l, i) => { l.intensity = (inLobby ? 14 : 22) * (Math.sin(performance.now() / 90 + i * 40) * Math.sin(performance.now() / 370 + i * 9) > 0.8 ? 0.25 : 1); });
       if (inLobby) {
         if (!town()) updatePractice(dt);
         spot = town() ? citySpot() : map.spots.find((p) => Math.hypot(p.x - player.pos.x, p.z - player.pos.z) < p.r) || null;
@@ -4759,7 +4788,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     building = Object.assign(m, { group: new THREE.Group(), boxes: [], lamps: [], spots: [] });
     m.build();
   }
-  maps.lobby.environment = lobbyKit.environment(renderer); maps.house.environment = maps.hospital.environment = houseKit.environment(renderer);
+  studio = lobbyKit.environment(renderer); maps.lobby.environment = maps.house.environment = maps.hospital.environment = houseKit.environment(renderer); // studio: 무기 그림을 찍을 때만 쓰는 밝은 빛
   // 좀비와 폐가를 미리 한 번씩 그려 둠. 처음 나타날 때 화면이 멈칫하지 않게 하고, 이 좀비들은 지우지 않고 남겨서 다시 준비하지 않게 함
   const warm = ['zombie1', 'zombie2', 'zombie3'].map((n, i) => { const r = kit.create(n); r.group.position.set(i - 1, 0, 16); r.zombie({ phase: 0, runner: false, attack: 0, seed: 0.5, time: 0 }); return r; });
   {
@@ -4868,9 +4897,9 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
   }
   // 대전 맵인 항구와 학교도 처음 고를 때 준비함
   const ARENAS = {
-    port: { start: [0, 20], sky: 0x0d141d, fog: [24, 120], light: [0x9fb6d6, 0x4c4238, 0.85], glow: 0.5, sun: [0xa9c4ee, 1.7], sunPos: [-24, 40, -34] },
-    school: { start: [0, 20], sky: 0x2a3440, fog: [30, 120], light: [0xa9c0d6, 0x5a5248, 0.95], glow: 0.7, sun: [0xb9d2f2, 1.9], sunPos: [22, 34, 26] },
-    desert: { file: 'arenas2.js', air: 'lobby', start: [0, 20], sky: 0xd9c3a0, fog: [45, 190], light: [0xcfe0f5, 0xb8936a, 1.1], glow: 0.7, sun: [0xffe2b4, 4.6], sunPos: [-22, 27, 15] },
+    port: { start: [0, 20], sky: 0x0a1016, fog: [14, 90], light: [0x93abd0, 0x443a32, 0.72], glow: 0.4, even: 1, sun: [0x9cb8e6, 1.35], sunPos: [-24, 40, -34] },
+    school: { start: [0, 20], sky: 0x131a21, fog: [14, 85], light: [0x9fb6d0, 0x4c443c, 0.7], glow: 0.42, even: 1.1, sun: [0xa9c4ee, 1.45], sunPos: [22, 34, 26] },
+    desert: { file: 'arenas2.js', start: [0, 20], sky: 0x1b1a22, fog: [16, 105], light: [0x93a6cc, 0x5c4a3a, 0.75], glow: 0.45, even: 1.2, sun: [0xa9bfe6, 1.8], sunPos: [-22, 27, 15] },
   };
   async function readyArena(id) {
     await Promise.all(['models/city-tex.js', 'builder.js', 'arenas.js'].map(fetchScript));
@@ -4892,7 +4921,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
   // 가게 안팎과 옥상으로 옮기기. shopIn: 지금 들어와 있는 가게의 문
   let shopIn = null;
   function moveTo(x, y, z, yaw) { player.pos.set(x, y, z); player.vel.set(0, 0, 0); player.push.set(0, 0, 0); Object.assign(player, { vy: 0, yaw, pitch: -0.05, onGround: true, airTime: 0, slide: 0, bob: 0, bobV: 0, lag: 0, climbing: false, mantle: null, onRoof: false }); cameraBack = 0.5; }
-  function roomLight(on) { maps.city.half = on ? 900 : city.HALF; sun.intensity = on ? 0 : maps.city.sun[1]; skyLight.intensity = maps.city.light[2] * (on ? 0.55 : 1); scene.environmentIntensity = (maps.city.glow || 1) * (on ? 0.45 : 1); windIn = -1; }
+  function roomLight(on) { maps.city.half = on ? 900 : city.HALF; sun.intensity = on ? 0 : maps.city.sun[1]; skyLight.intensity = on ? 0.2 : maps.city.light[2]; scene.environmentIntensity = on ? 0.8 : maps.city.glow; windIn = -1; }
   function goShop(door, stairs) { if (fading) return; fadeTo(door.name, () => { const r = city.rooms[door.kind]; shopIn = door; roomLight(true); if (stairs) moveTo(r.up[0] - 0.4, 0, r.up[1], Math.PI / 2); else { moveTo(r.out[0], 0, r.out[1] - 0.2, 0.35); sound.play('doorbell', { vol: 0.4, vary: 0.04, most: 1 }); } }); }
   function leaveShop(up) { if (fading) return; const d = shopIn; if (up && d.roof.lobby) { fadeTo('로비로 올라가는 중', enterLobby); return; } fadeTo(up ? '옥상' : '밖으로 나가는 중', () => { shopIn = null; roomLight(false); if (up) { moveTo(d.roof.x, d.roof.h, d.roof.z, Math.PI); } else { moveTo(d.x, 0, d.z, d.yaw); } }); }
   const SHOP_SPOT = { text: '', button: '들어가기', use() { goShop(this.door, this.stairs); } }, OUT_SPOT = { text: '나가는 곳', button: '나가기', use: () => leaveShop(false) }, UP_SPOT = { text: '계단', button: '옥상으로 올라가기', use: () => leaveShop(true) };
@@ -4908,7 +4937,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
       await Promise.all(['models/city-tex.js', 'builder.js', 'shops.js', 'cars.js', 'rooms.js', 'street.js', 'city.js', ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `models/folk${n}.js`)].map(fetchScript));
       await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map((n) => kit.load('folk' + n)));
       const c = await window.createCity(THREE, { kit, lobbyKit, houseKit });
-      const m = { ...maps.lobby, start: [c.LADDER.stand, c.LADDER.z], fog: [60, 210], group: new THREE.Group(), boxes: [], lamps: [], spots: [] };
+      const m = { ...maps.lobby, start: [c.LADDER.stand, c.LADDER.z], fog: [18, 120], group: new THREE.Group(), boxes: [], lamps: [], spots: [] };
       building = m; c.build({ building, solid, sign, label }); m.environment = maps.lobby.environment;
       city = c; maps.city = m; await firstLook('city', [[-23, 11, 5], [-29, 1.6, 5], [0, 1.6, 30], [30, 1.6, 0], ...c.rooms.map((r) => [r.x, 1.6, 0])], () => { c.update(0.02, 0, { pos: new V3(...c.start) }); photoStreet(c); });
     })().catch((e) => { cityComing = null; throw e; });

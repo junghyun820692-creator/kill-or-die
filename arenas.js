@@ -152,7 +152,7 @@ window.createArenas = async function (THREE, { lobbyKit, houseKit, hospital }) {
       float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y); }
       void main() { vec3 v = normalize(d); float y = max(v.y, 0.0), a = atan(v.x, v.z); vec3 c = mix(vec3(0.05, 0.075, 0.11), vec3(0.006, 0.014, 0.034), pow(y, 0.45));
         c += vec3(0.12, 0.065, 0.025) * exp(-y * 9.0); vec2 q = v.xz / (y + 0.22) * 2.2; float cl = n(q) * 0.5 + n(q * 2.1) * 0.3 + n(q * 4.3) * 0.2; c = mix(c, vec3(0.05, 0.055, 0.07) + vec3(0.04, 0.02, 0.0) * (1.0 - y), smoothstep(0.5, 0.85, cl) * 0.7);
-        vec2 g = vec2(a * 60.0, v.y * 90.0), id = floor(g); float s = step(0.985, h(id)); c += vec3(0.75, 0.82, 1.0) * s * smoothstep(0.28, 0.0, length(fract(g) - 0.5)) * smoothstep(0.08, 0.3, y) * (1.0 - smoothstep(0.45, 0.6, cl)) * h(id + 3.0);
+        c *= 0.6; vec2 g = vec2(a * 60.0, v.y * 90.0), id = floor(g); float s = step(0.985, h(id)); c += vec3(0.75, 0.82, 1.0) * s * smoothstep(0.28, 0.0, length(fract(g) - 0.5)) * smoothstep(0.08, 0.3, y) * (1.0 - smoothstep(0.45, 0.6, cl)) * h(id + 3.0);
         vec3 m = normalize(vec3(-0.5, 0.42, -0.75)); float md = dot(v, m); c += vec3(0.85, 0.9, 1.0) * smoothstep(0.9990, 0.9993, md) * (0.75 + 0.25 * n(v.xy * 60.0)) + vec3(0.1, 0.13, 0.19) * pow(max(md, 0.0), 90.0);
         float col = floor(a * 95.0), top = 0.012 + 0.055 * h(vec2(col, 1.0)) * step(0.35, h(vec2(floor(a * 14.0), 5.0))); if (v.y < top && v.y > -0.03) { c = vec3(0.012, 0.016, 0.024); vec2 w = vec2(a * 380.0, v.y * 420.0); c += mix(vec3(1.0, 0.72, 0.36), vec3(0.8, 0.9, 1.0), h(floor(w) + 9.0)) * step(0.7, h(floor(w))) * step(0.25, fract(w.x)) * step(0.35, fract(w.y)) * 0.5; }
         gl_FragColor = vec4(c, 1.0); #include <colorspace_fragment>
@@ -399,7 +399,7 @@ window.createArenas = async function (THREE, { lobbyKit, houseKit, hospital }) {
       box('cloth', bx, 5.74, bz, 4.1, 0.05, 2.7); solid(bx, bz, 4.1, 5.8, 2.7, 5.68, { slick: true, feel: 'c' }); for (const e of [-1.3, 1.3]) { box('black', bx + e, 5.2, bz - 1.2, 0.5, 0.7, 0.36); }
       C.finish();
     }
-    B.flush(['dirt', 'line', 'win', 'glass', 'art', 'tile', 'wood', 'tube', 'road', 'damp', 'puddle']); B.plant(trees); lobbyKit.place(G, props); HK.place(G, ward); G.add(B.glow(glows)); G.add(window.createNight(THREE, { haze: 0x2a3440, moon: [14, 11, 26], hills: [[118, 30, 0.72]], pines: 0.5 }));
+    B.flush(['dirt', 'line', 'win', 'glass', 'art', 'tile', 'wood', 'tube', 'road', 'damp', 'puddle']); B.plant(trees); lobbyKit.place(G, props); HK.place(G, ward); G.add(B.glow(glows)); G.add(window.createNight(THREE, { haze: 0x131a21, moon: [14, 11, 26], hills: [[118, 30, 0.72]], pines: 0.5 }));
     building.ground = (p) => p.z > F || p.y > H ? 'stepsand' : p.z > P ? 'stephard' : 'stepwood'; // 운동장은 흙, 복도는 타일, 교실은 나무
     building.inside = (p) => p.z < F && p.y < H; building.update = () => {};
   }

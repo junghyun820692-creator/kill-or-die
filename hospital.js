@@ -415,7 +415,7 @@ window.createHospital = async function (THREE) {
   function blastSeats(p, r) { for (const s of seats) { const x = s.x - p.x, z = s.z - p.z, d = Math.hypot(x, z) || 0.1; if (d < r) { const k = 9 * (1 - d / r) + 1.5; knock(s, x / d * k, z / d * k, true); } } }
 
   const pool = []; let motes = null, sortWait = 0;
-  const blink = (t, k) => { const a = Math.sin(t * 23 + k * 9) * Math.sin(t * 7.3 + k * 4) * Math.sin(t * 1.7 + k * 3); return a > 0.12 ? 0.12 : a > 0.05 ? 0.55 : 1; }; // 깜빡이는 형광등
+  const blink = (t, k) => window.oldLamp(k + 40, t); // 깜빡이는 형광등
   function update(dt, time, at) {
     const on = [1, blink(time, 1), blink(time * 0.8, 5)];
     tubes.forEach((m, i) => { m.emissiveIntensity = 3.2 * on[i]; });

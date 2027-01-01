@@ -1,10 +1,10 @@
-// 대전 맵: 한낮의 사막 마을. 처음 고를 때 불러옴
+// 대전 맵: 밤의 사막 마을. 처음 고를 때 불러옴
 // 맵은 가운데에서 30미터까지. 반쪽을 짓고 반 바퀴 돌려서 양쪽이 똑같음. 문은 가운데를 0.5로 끝나는 자리에 둬야 상대가 지나감
 window.createArenas2 = async function (THREE, { lobbyKit, houseKit }) {
   const V3 = THREE.Vector3, photo = await window.cityPhotos(THREE);
 
-  // 한낮의 하늘: 해, 옅은 구름, 모래 언덕과 바위산
-  function daySky({ haze, sun, high, low }) {
+  // 사막의 하늘: 모래 언덕과 바위산. night면 하늘은 빼고(밤하늘은 createNight) 언덕과 산만 검푸르게
+  function daySky({ haze, sun, high, low, night }) {
     const time = { value: 0 }, V = (a) => new V3(...a), all = new THREE.Group(), sky = new THREE.Mesh(new THREE.SphereGeometry(150, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
       uniforms: { noise: { value: window.createNight.noise }, time, haze: { value: new THREE.Color(haze) }, high: { value: V(high) }, low: { value: V(low) }, sun: { value: V(sun).normalize() } },
       vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -16,7 +16,7 @@ window.createArenas2 = async function (THREE, { lobbyKit, houseKit }) {
           gl_FragColor = vec4(mix(haze, c, smoothstep(0.0, 0.2, v.y)), 1.0);
           #include <colorspace_fragment>
         }` }));
-    sky.frustumCulled = false; sky.renderOrder = -10; sky.onBeforeRender = (r, s, c) => { time.value = performance.now() / 1000; const e = c.matrixWorld.elements; sky.matrixWorld.setPosition(e[12], e[13], e[14]); sky.modelViewMatrix.multiplyMatrices(c.matrixWorldInverse, sky.matrixWorld); }; all.add(sky);
+    sky.frustumCulled = false; sky.renderOrder = -10; sky.onBeforeRender = (r, s, c) => { time.value = performance.now() / 1000; const e = c.matrixWorld.elements; sky.matrixWorld.setPosition(e[12], e[13], e[14]); sky.modelViewMatrix.multiplyMatrices(c.matrixWorldInverse, sky.matrixWorld); }; if (!night) all.add(sky);
     let s = 77; const r = (a, b) => { s = (s * 16807) % 2147483647; return a + s / 2147483647 * (b - a); };
     for (const [k, R, tall, color, rock] of [[0, 125, 34, 0xb58d6c, 1], [1, 112, 13, 0xd2aa78, 0]]) { // 뒤: 층진 바위산, 앞: 모래 언덕
       const W = 4096, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), f = r(0, 6), pts = []; let top = 90;
@@ -24,7 +24,7 @@ window.createArenas2 = async function (THREE, { lobbyKit, houseKit }) {
       const fade = Math.min(40, pts.length / 4) | 0; for (let i = 0; i < fade; i++) { const j = pts.length - fade + i, t = (i + 1) / fade; pts[j][1] = pts[j][1] * (1 - t) + pts[0][1] * t; }
       g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, H); for (const p of pts) g.lineTo(...p); g.lineTo(W, H); g.fill(); g.globalCompositeOperation = 'source-atop';
       if (rock) { for (let y = 0; y < H; y += 7) { g.fillStyle = `rgba(110,60,40,${r(0.02, 0.1)})`; g.fillRect(0, y, W, r(3, 7)); } for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${i % 2 ? '70,40,40' : '255,235,210'},${r(0.05, 0.2)})`; g.fillRect(r(0, W), r(20, H), r(2, 9), r(16, 90)); } } else for (let i = 0; i < pts.length - 1; i++) { const q = pts[i + 1][1] - pts[i][1]; g.fillStyle = q > 0 ? `rgba(120,70,40,${Math.min(0.3, q * 0.13)})` : `rgba(255,240,210,${Math.min(0.3, -q * 0.13)})`; g.fillRect(pts[i][0], pts[i][1], 8.5, H); }
-      const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const geo = new THREE.CylinderGeometry(R, R, tall, 64, 6, true), at = geo.attributes.uv, col = new Float32Array(at.count * 3), A = new THREE.Color(haze), B = new THREE.Color(color);
+      const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const geo = new THREE.CylinderGeometry(R, R, tall, 64, 6, true), at = geo.attributes.uv, col = new Float32Array(at.count * 3), A = new THREE.Color(haze), B = new THREE.Color(color); if (night) { B.r *= 0.03; B.g *= 0.035; B.b *= 0.055; }
       for (let i = 0; i < at.count; i++) { const v = Math.min(1, at.getY(i) * 2.4 + (rock ? 0 : 0.15)) * (rock ? 0.7 : 0.9), m = A.clone().lerp(B, v); col.set([m.r, m.g, m.b], i * 3); } geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
       const ring = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.5, vertexColors: true, side: THREE.BackSide, fog: false, toneMapped: false, depthWrite: false })); ring.position.y = tall / 2 - 1; ring.frustumCulled = false; ring.renderOrder = -9 + k; all.add(ring);
     }
@@ -207,6 +207,9 @@ window.createArenas2 = async function (THREE, { lobbyKit, houseKit }) {
       const p = new THREE.IcosahedronGeometry(0.1, 1), v = p.attributes.position; for (let i = 0; i < v.count; i++) { const x = v.getX(i), y = v.getY(i), z = v.getZ(i), k = 1 + 0.22 * Math.sin(x * 47 + y * 31) + 0.16 * Math.sin(z * 53 - y * 29); v.setXYZ(i, x * k * 1.25, y * k * 0.62 + 0.02, z * k); } p.computeVertexNormals(); M.pebble = flat(0xb08a62, { roughness: 1 }); instanced(p, M.pebble, list);
     }
     C.finish(); lobbyKit.place(G, props);
+    for (const [x, z] of [[-12, 18], [12, -18]]) { // 낡은 가로등
+      lobbyKit.place(G, { lamp: [[x, 0, z, 0, 0.95]] }); solid(x, z, 0.26, 3, 0.26); lobbyKit.halo(G, x, 3.12, z, 2.2); const l = new THREE.PointLight(0xffb469, 22, 16, 1.5); l.position.set(x, 3, z); G.add(l);
+    }
     for (const [x, y, z] of bulbs) { const l = new THREE.PointLight(0xffb866, 9, 9, 1.5); l.position.set(x, y, z); G.add(l); }
     { // 야자나무
       const trunk = new THREE.CylinderGeometry(0.12, 0.21, 6, 12, 24, true), p = trunk.attributes.position; trunk.translate(0, 3, 0); for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = y / 6, bump = 1 + 0.12 * ((y * 5) % 1); p.setX(i, p.getX(i) * bump + t * t * 0.9); p.setZ(i, p.getZ(i) * bump); } scaleUV(trunk, 3); trunk.computeVertexNormals(); instanced(trunk, M.bark, palms);
@@ -216,9 +219,9 @@ window.createArenas2 = async function (THREE, { lobbyKit, houseKit }) {
       const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); fg.setIndex(idx); instanced(fg, leaf, palms); instanced(new THREE.SphereGeometry(0.1, 8, 6).translate(0.95, 5.85, 0.16), M.orange, palms);
     }
     B.flush(['sand', 'ground', 'spill', 'stain', 'crack', 'rug', 'floor', 'inner', 'stone', 'water', 'lamp']);
-    G.add(daySky({ haze: 0xd9c3a0, sun: [-22, 21, 15], high: [0.1, 0.27, 0.56], low: [0.5, 0.6, 0.68] }));
+    G.add(daySky({ haze: 0x1b1a22, sun: [-22, 21, 15], high: [0, 0, 0], low: [0, 0, 0], night: true }), window.createNight(THREE, { haze: 0x1b1a22, moon: [-22, 21, 15], tint: [1, 0.72, 0.5], hills: [] }));
     // 바람에 날리는 모래
-    const n = 240, dp = new Float32Array(n * 3); for (let i = 0; i < n; i++) dp.set([rnd(-30, 30), rnd(0.05, 2.6) ** 1.4, rnd(-30, 30)], i * 3); const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3)); const dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xf2dcb0, size: 0.035, transparent: true, opacity: 0.5, depthWrite: false })); dust.frustumCulled = false; G.add(dust);
+    const n = 240, dp = new Float32Array(n * 3); for (let i = 0; i < n; i++) dp.set([rnd(-30, 30), rnd(0.05, 2.6) ** 1.4, rnd(-30, 30)], i * 3); const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3)); const dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0x6e665a, size: 0.035, transparent: true, opacity: 0.5, depthWrite: false })); dust.frustumCulled = false; G.add(dust);
     const rooms = building.boxes.filter((b) => b.stay && b.h < 3.6 && b.x1 - b.x0 > 5).map((b) => [b.x0, b.x1, b.z0, b.z1]);
     building.inside = (p) => p.y < 3 && rooms.some(([a, b, c, e]) => p.x > a && p.x < b && p.z > c && p.z < e);
     building.ground = (p) => rooms.some(([a, b, c, e]) => p.x > a && p.x < b && p.z > c && p.z < e) || Math.max(Math.abs(p.x), Math.abs(p.z)) < 4.6 ? 'stephard' : 'stepsand'; // 흙바닥과 돌길, 나머지는 모래
