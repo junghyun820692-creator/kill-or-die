@@ -35,7 +35,7 @@ const WEAPONS = [
 ];
 // 상점에서 포인트로 사는 무기. 한 줄 추가하면 상점에 바로 나와요.
 // price: 가격(포인트), slot: 들어갈 칸(1~4), look: 생김새, note: 상점에 보이는 설명
-const MADE = '1월 2일 09:26'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
+const MADE = '1월 2일 09:36'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
 const SHOP_WEAPONS = [
   { id: 'karambit', name: '카람빗', price: 30, slot: 3, look: 'karambit', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'heavy', note: '오른쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
   { id: 'balisong', name: '발리송', price: 30, slot: 3, look: 'balisong', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'flip', note: '오른쪽 클릭: 돌리기, 돌리면서 왼쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
@@ -43,7 +43,7 @@ const SHOP_WEAPONS = [
   { id: 'freeze', name: '얼음총', price: 100, slot: 4, look: 'freeze', magazine: 1, delay: 0.5, damage: 0, impact: true, throwSpeed: 15, radius: 2.8, freeze: 4, slow: 2, note: '4초 동안 얼리고 2초 동안 느리게', auto: false },
   { id: 'burst', name: '파마스', price: 150, slot: 1, look: 'burst', magazine: 15, reserve: 60, reload: 2.8, equip: 0.65, delay: 0.6, damage: 20, headDamage: 25, spread: 0.035, aimSpread: 0, move: 0.9, far: { from: 21, to: 56, damage: 5 }, burst: { count: 3, gap: 0.08 }, note: '한 번에 3발', auto: false },
   { id: 'revolver', name: '콜트 파이슨', price: 150, slot: 2, look: 'revolver', magazine: 6, reserve: 36, reload: 1.5, equip: 0.45, delay: 0.4, damage: 30, headDamage: 40, spread: 0.006, move: 0.95, far: { from: 21, to: 56, damage: 15 }, alt: 'fan', fan: { gap: 0.15, spread: 0.09 }, note: '오른쪽 클릭: 남은 총알 한꺼번에 쏘기', auto: false },
-  { id: 'rpg', name: 'RPG-7', price: 150, slot: 1, look: 'rpg', magazine: 1, reserve: 14, reload: 1.04, equip: 0.65, delay: 0.25, damage: 100, splash: 50, radius: 4.5, speed: 28, move: 0.85, fire: 'rocket', note: '맞으면 폭발 · 발밑에 쏘면 높이 점프', auto: false },
+  { id: 'rpg', name: 'RPG-7', price: 400, slot: 1, look: 'rpg', magazine: 1, reserve: 14, reload: 1.04, equip: 0.65, delay: 0.25, damage: 100, splash: 50, radius: 4.5, speed: 28, move: 0.85, fire: 'rocket', note: '맞으면 폭발 · 발밑에 쏘면 높이 점프', auto: false },
   { id: 'sniper', name: '모신나강', price: 200, slot: 1, look: 'sniper', magazine: 4, reserve: 12, reload: 1.8, emptyReload: 2.13, equip: 1.15, delay: 1.5, damage: 50, headDamage: 150, spread: 0.26, aimSpread: 0, move: 0.8, pierce: true, scope: 4, note: '4배 조준경 저격총 · 적을 뚫음', auto: false },
   { id: 'shotgun', name: '레밍턴 M870', price: 300, slot: 1, look: 'shotgun', magazine: 7, reserve: 35, reload: 0.77, shell: true, equip: 0.65, delay: 0.7, damage: 8, headDamage: 12, pellets: 10, spread: 0.114, aimSpread: 0.114, far: { from: 2.8, to: 14, damage: 4.5 }, pierce: 2, note: '샷건 · 한 번에 10알 · 가까울수록 셈', auto: false },
   { id: 'minigun', name: 'M134 미니건', price: 900, slot: 1, look: 'minigun', magazine: 300, equip: 0.65, delay: 0.05, damage: 8, headDamage: 10, spread: 0.035, aimSpread: 0.0175, move: 0.75, warm: 0.8, spinMove: 0.5, far: { from: 14, to: 56, damage: 5 }, pierce: 2, note: '아주 빠름 · 적을 뚫음', auto: true },
