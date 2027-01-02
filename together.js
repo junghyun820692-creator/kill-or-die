@@ -4,7 +4,8 @@
 // open: 방을 열거나 들어감. 모든 컴퓨터는 심판에게만 말하고, 심판이 다른 사람에게 전해 줌
 // createTrack: 1초에 20번 오는 다른 사람의 자리를 부드럽게 이어 줌
 (() => {
-  const VERSION = 1, RULES = { wins: 5, hp: 150, ready: 3.2, over: 2.8, pick: 20, load: 90, quiet: 15 };
+  const VERSION = 1, RULES = { wins: 5, hp: 150, ready: 3.2, over: 2.8, guard: 1.05, guardWait: 3.6, pick: 20, load: 90, quiet: 15 };
+  const SOLID = ['grenade', 'rpg', 'burn', 'flame', 'fuel', 'fist', 'karambit', 'balisong', 'katana', 'flashbang', 'freeze']; // 카타나로 튕길 수 없는 것
   const num = (v, a, b, d = 0) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d;
   const point = (p) => Array.isArray(p) && p.length === 3 && p.every((v) => Number.isFinite(v) && Math.abs(v) < 500);
   const nick = (s, d) => String(s ?? '').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 8) || d;
@@ -40,7 +41,7 @@
     function nextRound(first) { // first: 첫 판은 자리를 잡고 무기부터 고른 다음 시작
       round++; opening = !!first; phase = first ? 'pick' : 'ready'; until = now() + (first ? RULES.pick : RULES.ready);
       const slots = {}; for (const t of [0, 1]) team(t).forEach((p, i) => { slots[p.id] = i; });
-      for (const p of people.values()) { p.hp = RULES.hp; p.ready = false; p.state = null; }
+      for (const p of people.values()) { p.hp = RULES.hp; p.guard = p.again = 0; p.ready = false; p.state = null; }
       all({ t: 'round', round, pair: round - 1, flip: roll() < 0.5, score, slots, wait: RULES.ready, first: opening });
     }
     function begin() { opening = false; phase = 'ready'; until = now() + RULES.ready; for (const p of people.values()) p.ready = false; all({ t: 'begin', wait: RULES.ready }); }
@@ -76,9 +77,13 @@
         case 'loaded': p.loaded = true; break;
         case 'ready': if (phase === 'pick' && !p.ready) { p.ready = true; all({ t: 'wait', left: [...people.values()].filter((q) => !q.ready).length }); } break;
         case 's': if (Array.isArray(m.s) && m.s.length < 40 && m.r === round) { p.state = m.s; fresh = true; } break;
-        case 'hit': { const q = people.get(m.id), flying = ['grenade', 'rpg', 'burn'].includes(m.how); if ((live || flying && phase === 'fight' && m.r === round) && q && q.team !== p.team && q.hp > 0 && m.amount > 0) hurt(q, num(m.amount, 0, 400), id, m); break; }
+        case 'hit': { const q = people.get(m.id), flying = ['grenade', 'rpg', 'burn'].includes(m.how); if ((live || flying && phase === 'fight' && m.r === round) && q && q.team !== p.team && q.hp > 0 && m.amount > 0) {
+          const amount = num(m.amount, 0, 400);
+          if (q.guard > t && live && !SOLID.includes(String(m.how))) { all({ t: 'parry', id: q.id, by: id, hp: q.hp }); hurt(p, amount, q.id, { how: 'katana' }); } else hurt(q, amount, id, m); // 카타나로 튕기는 중이면 쏜 사람이 맞음
+        } break; }
+        case 'guard': if (m.off) p.guard = 0; else if (live && t >= (p.again || 0)) { p.guard = t + RULES.guard; p.again = t + RULES.guardWait; } break;
         case 'self': if (live && m.amount > 0) hurt(p, num(m.amount, 0, 400), null, m); break;
-        case 'fx': { const q = people.get(m.id); if (live && q && q.team !== p.team && q.hp > 0) send(q.id, { ...m, from: id }); break; }
+        case 'fx': { const q = people.get(m.id); if (live && q && q.team !== p.team && q.hp > 0 && !(m.k === 'lift' && q.guard > t)) send(q.id, { ...m, from: id }); break; }
         case 'shot': case 'throw': if (live) all({ ...m, from: id }, id); break;
         case 'boom': if (phase === 'fight' && m.r === round) all({ ...m, from: id }, id); break; // 던진 사람이 먼저 쓰러져도 수류탄은 터짐
       }

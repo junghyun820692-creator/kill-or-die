@@ -24,3 +24,4 @@
 - cardoor, carcrash (차 문, 차가 부딪히는 소리, made-sounds.js): 계산으로 만든 소리. 가져온 파일 없음
 - rungmetal, rungwood, stepsand, slidesand, palms, flap, goatbell, pulley (사다리, 모래, 야자나무 잎, 천막, 염소 방울, 우물 도르래, made-sounds.js): 계산으로 만든 소리. 가져온 파일 없음
 - clocktick, clockbell, static (괘종시계 똑딱, 시계 종, 텔레비전 지지직, made-sounds.js): 계산으로 만든 소리. 가져온 파일 없음
+- parry (카타나로 총알을 튕겨 내는 소리, made-sounds.js): 계산으로 만든 소리. 가져온 파일 없음
