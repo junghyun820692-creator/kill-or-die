@@ -194,6 +194,26 @@ window.createCharacterKit = async function (THREE) {
   const ALL = MOVES.bones.map((n, i) => i), mq = new Q(), mq2 = new Q();
 
   const TOSS = { go: 0.3, end: 1 }; // 던지기: 손에서 떠나는 때, 끝나는 때(초)
+  // 여자의 뛰는 동작 다듬기: 왼쪽과 오른쪽 걸음을 똑같이 맞추고, 윗몸이 비틀리고 기우는 것과 발을 엉덩이까지 차올리는 것을 줄임. 처음 한 번만 함
+  function neatRun(M) {
+    const n = M.n, N = M.bones.length, h = n / 2, at = (b) => M.bones.indexOf(b), swap = M.bones.map((b) => at(b.replace(/^[LR]_/, (x) => (x === 'L_' ? 'R_' : 'L_')))), e = new THREE.Euler(), a = new Q(), b2 = new Q();
+    for (const k of ['run', 'fast']) {
+      const c = M.woman[k], q = c.q.slice(), p = c.p.slice();
+      for (let i = 0; i < n; i++) {
+        const j = (i + h) % n;
+        for (let b = 0; b < N; b++) { // 반 바퀴 뒤의 반대쪽을 거울처럼 뒤집어 반씩 섞음
+          const m = (j * N + swap[b]) * 4; a.fromArray(c.q, (i * N + b) * 4).normalize().slerp(b2.set(c.q[m], -c.q[m + 1], -c.q[m + 2], c.q[m + 3]).normalize(), 0.5);
+          const cut = { Bip01: [0.9, 0.5], Spine1: [0.6, 0.4], Spine2: [0.55, 0.35] }[M.bones[b]]; // [비틀림, 옆 기울기]
+          if (cut) { e.setFromQuaternion(a, 'YXZ'); e.y *= cut[0]; e.z *= cut[1]; a.setFromEuler(e); }
+          a.toArray(q, (i * N + b) * 4);
+        }
+        for (const [b, o] of [[0, 0], [1, 2], [2, 1]]) { const u = (i * 3 + b) * 3, m = (j * 3 + o) * 3; p[u] = (c.p[u] - c.p[m]) / 2; p[u + 1] = (c.p[u + 1] + c.p[m + 1]) / 2; p[u + 2] = (c.p[u + 2] + c.p[m + 2]) / 2; if (b) { p[u] *= 0.6; const y = p[u + 1]; if (y > 0.1) p[u + 1] = 0.1 + (y - 0.1) * 0.72; } }
+      }
+      c.q = q; c.p = p;
+    }
+    let x = 0, y = 0; for (let i = 0; i < n; i++) { const d = M.woman.fast.p[(i * 3 + 2) * 3 + 2] - M.woman.fast.p[(i * 3 + 1) * 3 + 2], t = i / n * Math.PI * 2; x += d * Math.cos(t); y += d * Math.sin(t); } // 왼발이 가장 앞에 있는 때
+    M.woman.neat = Math.atan2(y, x) / Math.PI / 2 + 1;
+  }
   class Rig {
     constructor(name) {
       const t = templates[name];
@@ -453,7 +473,7 @@ window.createCharacterKit = async function (THREE) {
     // 걸음 계산. 실제로 움직인 속도만큼만 발을 옮겨서 발이 바닥에서 미끄러지지 않게 함
     // o.vel: 몸 기준 속도 { x 오른쪽, z 뒤쪽 }, o.dt: 지난 시간
     gait(o) {
-      const M = window.MOTION, C = M[this.name] || M.man;
+      const M = window.MOTION, C = M[this.name] || M.man; if (M.woman && !M.woman.neat) neatRun(M);
       const g = this.g || (this.g = { u: 0, v: 0, yaw: 0, w: 0, air: 0, push: 0, fall: 0, lead: 'L', slide: 0, back: false, reach: 1, q: Object.fromEntries(M.bones.map((n) => [n, new Q()])), p: [new V3(), new V3(), new V3()] });
       const dt = o.dt || 0, vel = o.vel || { x: 0, z: 0 }, speed = Math.hypot(vel.x, vel.z), ease = (k) => 1 - Math.exp(-k * dt);
       if (o.air && !g.jump) g.lead = g.p[1].z <= g.p[2].z ? 'L' : 'R'; // 앞에 있던 다리가 먼저 올라감
@@ -477,7 +497,7 @@ window.createCharacterKit = async function (THREE) {
       g.w += (clamp(v / 1.1, 0, 1) - g.w) * ease(18);
       const run = mix(1.5, 2.7), fast = g.back ? 0 : mix(3.4, 5.2), W = [['walk', 1 - run], ['run', run * (1 - fast)], ['fast', run * fast]].filter((x) => x[1] > 0);
       const cycle = W.reduce((s, [n, k]) => s + C[n].cycle * k, 0), rate = W.reduce((s, [n, k]) => s + k / C[n].time, 0);
-      g.reach = clamp(Math.sqrt(v / (cycle * rate)), 0.55, 1.3); // 빨라지면 보폭과 걸음 수가 함께 늘어남
+      g.reach = clamp(Math.sqrt(v / (cycle * rate)), 0.55, 1.3) * (1 - 0.1 * (C.neat ? run : 0)); g.neat = (g.neat || 0) + ((C.neat && !g.back ? run : 0) - (g.neat || 0)) * ease(12); g.fast = fast; // 빨라지면 보폭과 걸음 수가 함께 늘어남
       if (!o.air) g.u += g.v / (cycle * g.reach) * dt;
       g.u -= Math.floor(g.u);
       const x = g.u * M.n, i = Math.floor(x) % M.n, j = (i + 1) % M.n, t = x - Math.floor(x), q = new Q(), q2 = new Q(), a = new V3(), N = M.bones.length;
@@ -573,7 +593,12 @@ window.createCharacterKit = async function (THREE) {
           this.curl('L', 0.42 + 0.12 * w);
           return;
         }
-        for (const n of ['UpperArm', 'Forearm', 'Hand']) this.D[idx[`${side}_${n}`]].slerp(yaw(chest).multiply(g.q[`${side}_${n}`]), w * (g.back ? 0.6 : 1));
+        if (g.neat > 0 && w > 0) { // 여자가 뛸 때: 팔꿈치를 직각쯤 굽혀 몸 옆에 붙이고, 반대쪽 다리와 함께 앞뒤로 곧게 흔듦
+          const list = ['UpperArm', 'Forearm', 'Hand'].map((n) => idx[`${side}_${n}`]), was = list.map((i) => this.D[i].clone()), rest = this.t.rest, size = (rest[list[1]].p.distanceTo(rest[list[0]].p) + rest[list[2]].p.distanceTo(rest[list[1]].p)) / 0.53;
+          const c = 0.5 + 0.5 * s * Math.cos((g.u - window.MOTION.woman.neat) * Math.PI * 2) * (0.72 + 0.28 * g.fast), t = new V3(s * 0.07, -0.37, 0.05).lerp(new V3(s * 0.005, -0.17, -0.32), c);
+          this.reach(side, 'arm', S.clone().add(t.multiplyScalar(size).applyAxisAngle(Y, chest)), new V3(s * 0.3, -0.15, 1).applyAxisAngle(Y, chest));
+          const k = w * g.neat; list.forEach((i, n) => { mq.copy(this.D[i]); this.D[i].copy(was[n]).slerp(yaw(chest).multiply(g.q[`${side}_${['UpperArm', 'Forearm', 'Hand'][n]}`]), w).slerp(mq, k); });
+        } else for (const n of ['UpperArm', 'Forearm', 'Hand']) this.D[idx[`${side}_${n}`]].slerp(yaw(chest).multiply(g.q[`${side}_${n}`]), w * (g.back ? 0.6 : 1));
         this.curl(side, 0.35 + 0.25 * w * clamp(Math.abs(g.v) / 5, 0, 1));
       };
       if (o.weapon === 'none') {
