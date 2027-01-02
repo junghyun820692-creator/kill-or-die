@@ -35,7 +35,7 @@ const WEAPONS = [
 ];
 // 상점에서 포인트로 사는 무기. 한 줄 추가하면 상점에 바로 나와요.
 // price: 가격(포인트), slot: 들어갈 칸(1~4), look: 생김새, note: 상점에 보이는 설명
-const MADE = '1월 2일 09:36'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
+const MADE = '1월 2일 09:42'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
 const SHOP_WEAPONS = [
   { id: 'karambit', name: '카람빗', price: 30, slot: 3, look: 'karambit', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'heavy', note: '오른쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
   { id: 'balisong', name: '발리송', price: 30, slot: 3, look: 'balisong', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'flip', note: '오른쪽 클릭: 돌리기, 돌리면서 왼쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
@@ -552,6 +552,15 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     wallBox(21.7, -29.3, 15, 3.4, 0.5, brick); block(21.7, 3.44, -29.3, 15.2, 0.1, 0.7, slab);
     for (let r = 0; r < 3; r++) for (let i = 0; i < 23; i++) prop('tyre', 14.9 + i * 0.615 + (r % 2) * 0.05, 0.3 + r * 0.585, -28.95 + (i * 7 + r * 3) % 5 * 0.012, 0, 1, 0, (i * 5 + r) % 7);
     for (const x of [15.6, 27.8]) { prop('barrier', x, 0, -4, 0, 1); solid(x, -4, 1.55, 0.8, 0.6); }
+    { // 무기 통: 기름통에 총을 꽂아 둔 것. 연습장 안에서만 모든 무기를 써 볼 수 있음
+      const x = 15.25, z = -2.1; solid(x, z, 0.72, 0.9, 0.72);
+      round(x, 0.44, z, 0.34, 0.86, rust, 0.34, 28); for (const y of [0.03, 0.3, 0.58, 0.86]) round(x, y, z, 0.355, 0.035, steel, 0.355, 28); round(x, 0.872, z, 0.315, 0.012, oldPlank, 0.315, 28);
+      [['rifle', -0.14, 0.06, 0.1, 0.5], ['m4a1', 0.1, 0.13, -0.12, 2.1], ['shotgun', 0.03, -0.15, 0.06, 3.6], ['kar98k', -0.04, 0.0, -0.03, 5.1]].forEach(([look, dx, dz, lean, turn]) => {
+        const gun = new THREE.Group(), show = arsenal.display(look, 0.95); show.rotation.x = Math.PI / 2; gun.add(show); gun.position.set(x + dx, 0.98, z + dz); gun.rotation.set(lean, turn, lean * 0.7, 'YXZ'); building.group.add(gun);
+      });
+      board(14.46, 2.0, z, 1.9, 0.62, Math.PI / 2, label([['무기 통', 92]], '#2c4310', '#eef7d8'), 0.7);
+      building.spots.push({ x, z, r: 1.65, text: '무기 통 · 안 산 무기도 써 볼 수 있어요', button: '무기 바꾸기', use: () => openBin() });
+    }
 
     // 화분: 콘크리트 통에 심은 나무와 풀
     [[-13, 26], [-13, 17], [-13.5, 6], [16.5, 14], [20, 24], [27, 12], [-24, -12], [-22, 20], [-25, 5], [5.5, -14], [-5.5, -14]].forEach(([x, z], i) => {
@@ -1764,7 +1773,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
   // 사람과 하는 대전에서는 모두 0포인트로 시작하고, 기본 무기와 자기가 포인트로 산 무기만 씀. 만든 사람은 대전에서도 전용 무기를 쓰고, 다른 사람은 못 씀 (2027-01-02 사용자가 정함). 들고 있던 무기는 mine에 맡겨 두고 저장한 것은 건드리지 않아서, 어떻게 끝나도 그대로 돌아옴
   function fair(on) {
     if (on === !!mine) return;
-    if (on) { mine = loadout.slice(); WEAPONS.forEach((w, i) => { if (!has(loadout[i])) loadout[i] = w; }); } else { mine.forEach((w, i) => { loadout[i] = w; }); mine = null; }
+    endTry(); if (on) { mine = loadout.slice(); WEAPONS.forEach((w, i) => { if (!has(loadout[i])) loadout[i] = w; }); } else { mine.forEach((w, i) => { loadout[i] = w; }); mine = null; }
     drawWeapons();
   }
   function has(w) { if (w.maker) return window.JUNI_CREATOR === true; return !w.soon && (!w.price || owned.includes(w.id)); }
@@ -1783,6 +1792,21 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     points += n;
     save('points', points);
     drawShopSign();
+  }
+  // 사격 연습장의 무기 통: 안 산 무기까지 모두 써 봄. 들고 온 무기는 tryout에 맡겨 두고, 산 무기와 저장한 것은 건드리지 않음. 연습장을 나가면 돌려받음
+  let tryout = null, binOpen = false;
+  const inYard = () => inLobby && !town() && player.pos.x > 14.4 && player.pos.z < 4.6;
+  const canTry = (w) => !w.soon && (!w.maker || has(w)); // 만든 사람 전용 무기는 만든 사람에게만 보임
+  function endTry() {
+    if (!tryout) return;
+    const i = Math.max(0, loadout.indexOf(weapon)); tryout.forEach((w, k) => { loadout[k] = w; }); tryout = null;
+    if (weapon !== loadout[i]) { selectWeapon(i); lastSlot = i ? 0 : 1; }
+    drawWeapons();
+  }
+  function tryWeapon(w) {
+    tryout ??= loadout.slice();
+    loadout[w.slot - 1] = w; if (!loadout.includes(weapon)) reload = 0;
+    selectWeapon(w.slot - 1); drawWeapons();
   }
   function equip(w) {
     const old = loadout[w.slot - 1];
@@ -1903,23 +1927,33 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     renderer.setPixelRatio(ratio); renderer.setSize(full.x, full.y, false);
   }
   function drawPick() {
-    $('pickList').className = ALL_WEAPONS.filter((w) => w.slot === 1 && has(w)).length > 3 ? 'many' : '';
+    $('pickList').className = ALL_WEAPONS.filter((w) => w.slot === 1 && (binOpen ? canTry(w) : has(w))).length > 3 ? 'many' : '';
     $('pickList').replaceChildren(...[1, 2, 3, 4].map((slot) => {
       const col = document.createElement('div'), cards = document.createElement('div'), h = document.createElement('h2');
       h.textContent = `${slot}번 칸`;
-      cards.append(...ALL_WEAPONS.filter((w) => w.slot === slot && has(w)).map((w) => {
+      cards.append(...ALL_WEAPONS.filter((w) => w.slot === slot && (binOpen ? canTry(w) : has(w))).map((w) => {
         const b = document.createElement('button'), on = loadout[slot - 1] === w;
         b.className = on ? 'on' : '';
         b.title = weaponStats(w);
-        b.innerHTML = `${icons[w.id] ? `<img src="${icons[w.id]}" alt="">` : '<em>👊</em>'}${w.name}<small>${weapon === w ? '손에 들고 시작' : on ? '골랐어요' : ''}</small>`;
-        b.onclick = () => { equip(w); selectWeapon(slot - 1); drawPick(); };
+        b.innerHTML = `${icons[w.id] ? `<img src="${icons[w.id]}" alt="">` : '<em>👊</em>'}${w.name}<small>${weapon === w ? (binOpen ? '손에 들었어요' : '손에 들고 시작') : on ? '골랐어요' : binOpen && !has(w) ? `${w.price}포인트` : ''}</small>`;
+        b.onclick = () => { if (binOpen) tryWeapon(w); else { equip(w); selectWeapon(slot - 1); } drawPick(); };
         return b;
       }));
       col.append(h, cards);
       return col;
     }));
   }
+  function openBin() {
+    binOpen = true; state = 'pick';
+    mouse.fire = mouse.click = mouse.aim = false; for (const k in keys) keys[k] = false;
+    $('pickTitle').textContent = '무기 통';
+    $('pickNote').textContent = '연습이니까 안 산 무기도 모두 써 볼 수 있어요. 연습장을 나가면 원래 내 무기로 돌아와요.';
+    $('pickGo').textContent = '이 무기로 연습하기';
+    drawPick(); $('pick').hidden = false; $('pickList').scrollTop = 0;
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
   function openPick() {
+    binOpen = false;
     state = 'pick';
     mouse.fire = mouse.click = mouse.aim = false;
     for (const k in keys) keys[k] = false;
@@ -1935,6 +1969,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
   }
   function closePick() {
     $('pick').hidden = true;
+    if (binOpen) { binOpen = false; if (state === 'pick') { state = 'play'; lockMouse(); } return; }
     if (duel?.net) { state = 'play'; netSend({ t: 'ready' }); message('다른 사람을 기다리는 중…', 20); lockMouse(); return; }
     state = 'play'; picked = true; waveTimer = 0.8;
     if (duel) startRound();
@@ -2060,6 +2095,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
   function clearList(list) { for (const i of list) scene.remove(i.mesh); list.length = 0; }
 
   function resetGame() {
+    endTry();
     sound.clear(); stopLoading(); // 장전 소리나 좀비 소리가 로비와 다음 판까지 따라오지 않게
     while (enemies.length) removeEnemy(enemies[0]);
     boss = null; slamMark.visible = dashMark.visible = false; shake = 0;
@@ -2084,6 +2120,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     reload = fireTimer = wave = toSpawn = spawnTimer = score = pathTimer = hurt = 0;
     waveTimer = 1.5; picked = false; sideReady = false; // 다른 맵에서 찾아 둔 길을 쓰지 않게
     $('pick').hidden = true;
+    binOpen = false;
     respawns.length = downed = lastDamage = 0;
     feel.clear(); chain = 0; Object.assign(stats, { shots: 0, hits: 0, kills: 0, heads: 0, chain: 0, time: 0 });
     if (inLobby && !visiting) TARGETS.forEach(spawnTarget);
@@ -4775,6 +4812,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
       guard('weapon', () => useWeapon(dt));
       if (inLobby) {
         if (!town()) updatePractice(dt);
+        if (tryout && !inYard()) endTry();
         spot = town() ? citySpot() : map.spots.find((p) => Math.hypot(p.x - player.pos.x, p.z - player.pos.z) < p.r) || null;
         const t = performance.now() / 1000;
         if (town() && !toldFist && player.onGround && !player.ladder && player.pos.y < 1 && messageTimer <= 0) { toldFist = true; message('클릭하면 주먹을 휘둘러요', 3.5); }
@@ -5056,6 +5094,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     }
     if (state === 'pause' && e.code === 'KeyO' && !e.repeat && e.target.tagName !== 'SELECT') { $('play').click(); return; }
     if (state === 'maps' && e.code === 'Enter') { e.preventDefault(); if (!e.repeat) startMap(); return; }
+    if (state === 'pick' && binOpen && (e.code === 'KeyE' || e.code === 'Escape') && !e.repeat) { closePick(); return; }
     if (state === 'pick' && e.code === 'Enter') { e.preventDefault(); if (!e.repeat) closePick(); return; }
     if (state !== 'play') return;
     if (['Space', 'Tab', 'AltLeft'].includes(e.code)) e.preventDefault();
