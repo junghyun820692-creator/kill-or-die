@@ -35,11 +35,16 @@ const WEAPONS = [
 ];
 // 상점에서 포인트로 사는 무기. 한 줄 추가하면 상점에 바로 나와요.
 // price: 가격(포인트), slot: 들어갈 칸(1~4), look: 생김새, note: 상점에 보이는 설명
-const MADE = '1월 2일 14:43'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
+const MADE = '1월 2일 15:02'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
 const SHOP_WEAPONS = [
   { id: 'karambit', name: '카람빗', price: 30, slot: 3, look: 'karambit', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'heavy', note: '오른쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
   { id: 'balisong', name: '발리송', price: 30, slot: 3, look: 'balisong', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'flip', note: '오른쪽 클릭: 돌리기, 돌리면서 왼쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
   { id: 'katana', name: '카타나', price: 200, slot: 3, look: 'katana', delay: 0.7, damage: 45, move: 1, range: 2.7, parry: { time: 1, wait: 4 }, alt: 'parry', note: '칼보다 멀리 벰 · 오른쪽 클릭: 1초 동안 총알 튕겨 내기', auto: true },
+  { id: 'scythe', name: '큰 낫', price: 200, slot: 3, look: 'scythe', delay: 0.7, damage: 35, move: 1, range: 2.9, cone: 0.15, sweep: true, windup: 0.13, quick: 0.5, alt: 'dash', skill: { name: '돌진', wait: 4, speed: 19 }, note: '넓게 휘둘러 여러 명을 벰 · 오른쪽 클릭: 앞으로 돌진 (4초마다)', auto: true },
+  { id: 'chainsaw', name: '전기톱', price: 250, slot: 3, look: 'chainsaw', delay: 0.1, damage: 10, move: 0.9, range: 2.4, saw: 40, quick: 0.5, alt: 'rev', skill: { name: '질주', wait: 6, time: 1.5, speed: 1.75 }, note: '누르고 있으면 1초에 10번 벰 · 소리가 커서 상대가 알아챔 · 오른쪽 클릭: 잠깐 빨리 달리기 (6초마다)', auto: true },
+  { id: 'axe', name: '도끼', price: 150, slot: 3, look: 'axe', delay: 1.2, damage: 95, move: 0.9, range: 2.5, windup: 0.32, quick: 0.66, alt: 'spin', skill: { name: '돌려 베기', wait: 4 }, heavy: { damage: 30, delay: 1.1, range: 3.2, cone: -1.1 }, note: '느리지만 아주 셈 · 오른쪽 클릭: 둘레를 모두 벰 (30, 4초마다)', auto: true },
+  { id: 'bat', name: '못 박힌 방망이', price: 100, slot: 3, look: 'bat', delay: 0.8, damage: 35, move: 1, range: 2.5, windup: 0.15, quick: 0.5, push: 15, note: '맞은 상대가 뒤로 날아감', auto: true },
+  { id: 'shield', name: '방패', price: 200, slot: 3, look: 'shield', delay: 0.7, damage: 25, move: 0.9, range: 2.5, windup: 0.1, quick: 0.45, push: 10, shield: 500, note: '들고 있으면 앞에서 오는 총알을 막음 (500까지) · 폭발과 불은 못 막음 · 왼쪽 클릭: 밀치기', auto: true },
   { id: 'flashbang', name: '섬광탄', price: 100, slot: 4, look: 'flashbang', magazine: 2, fuse: 1.5, delay: 0.5, damage: 1, blind: 4, reach: 20, note: '4초 동안 앞을 못 보게 함 · 나도 조심', auto: false },
   { id: 'freeze', name: '얼음총', price: 100, slot: 4, look: 'freeze', magazine: 1, delay: 0.5, damage: 0, impact: true, throwSpeed: 15, radius: 2.8, freeze: 4, slow: 2, note: '4초 동안 얼리고 2초 동안 느리게', auto: false },
   { id: 'burst', name: '파마스', price: 150, slot: 1, look: 'burst', magazine: 15, reserve: 60, reload: 2.8, equip: 0.65, delay: 0.6, damage: 20, headDamage: 25, spread: 0.035, aimSpread: 0, move: 0.9, far: { from: 21, to: 56, damage: 5 }, burst: { count: 3, gap: 0.08 }, note: '한 번에 3발', auto: false },
@@ -81,6 +86,7 @@ WEAPONS.forEach((w, i) => { w.slot = i + 1; w.look = w.id; });
 const LONG_GUNS = ['rifle', 'burst', 'sniper', 'laser', 'minigun', 'flame', 'rpg', 'shotgun', 'm3', 'uzi', 'mp5', 'suomi', 'm4a1', 'p90', 'scar', 'm700', 'awm', 'm249', 'kar98k', 'vss', 'svd', 'wa2000', 'm200', 'barrett']; // 두 손으로 드는 총
 const HAND_GUNS = ['pistol', 'revolver', 'gravity', 'freeze', 'makarov', 'luger', 'glock', 'deagle']; // 권총처럼 드는 총
 const ALL_WEAPONS = [...WEAPONS, ...SHOP_WEAPONS];
+const SWINGS = ['katana', 'scythe', 'chainsaw', 'axe', 'bat', 'shield']; // 두 손으로 드는 근접 무기 (melee.js)
 const weaponStats = (w) => [w.damage > 1 && `공격력 ${w.damage}${w.pellets ? '×' + w.pellets : ''}`, w.headDamage > w.damage && `머리 ${w.headDamage}`, w.magazine ? `${w.magazine}${w.slot === 4 ? '개' : '발'}` : w.slot === 3 ? '' : '총알 무한', w.note].filter(Boolean).join(' · ');
 // 추가 미션 5개. 하나 깰 때마다 레벨이 1 올라요. 다섯 개를 다 깨면 처음부터 다시 할 수 있어서 레벨이 계속 올라요.
 const MISSIONS = [
@@ -455,8 +461,14 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
       building.spots.push({ x: 11.2, z, r: 0.8, text: `${w.name} · ${weaponStats(w)}`, button: '첫 무기로 고르기', use: () => { startWeapon = i; save('weapon', i); equip(w); selectWeapon(i); message(`이제 ${w.name}부터 들고 시작해요`, 1.8); } });
     });
     drawShopSign = board(9.4, 2.98, 27.95, 5, 0.56, Math.PI, (g, w, h) => label([[`무기 상점 · 내 포인트 ${comma(points)}`, points > 999999 ? 27 : 36]], '#143a24', '#dff2c4')(g, w, h), 0.85, steel, 0.04);
-    SHOP_WEAPONS.slice(0, 35).forEach((w, i) => { // 벽에 걸린 파는 무기
-      const row = Math.floor(i / 7), x = 12.15 - (row === 4 ? i % 7 + 2 : i % 7) * 0.91, y = 2.46 - row * 0.5, show = arsenal.display(w.look, LONG_GUNS.includes(w.look) ? 0.8 : w.look === 'flashbang' ? 0.2 : w.look === 'karambit' ? 0.26 : w.look === 'balisong' ? 0.36 : w.look === 'katana' ? 0.84 : 0.34);
+    SHOP_WEAPONS.filter((w) => w.slot === 3).forEach((w, i) => { // 긴 벽 위쪽: 근접 무기
+      const z = 26.85 - i * 0.94, show = arsenal.display(w.look, { karambit: 0.28, balisong: 0.4, katana: 0.86, scythe: 0.84, chainsaw: 0.74, axe: 0.74, bat: 0.8, shield: 0.48 }[w.look] || 0.5);
+      show.traverse((m) => { m.castShadow = false; });
+      show.position.set(12.76, 2.68, z); if (w.look === 'shield') show.rotation.y = Math.PI / 2; building.group.add(show);
+      sign(12.9, 2.375, z, 0.9, 0.118, -Math.PI / 2, label([[`${w.name} · ${w.price}포인트`, 60]], '#1c1f23', '#f3dfae'), 0.45);
+    });
+    SHOP_WEAPONS.filter((w) => w.slot !== 3).slice(0, 35).forEach((w, i) => { // 벽에 걸린 파는 무기
+      const row = Math.floor(i / 7), x = 12.15 - (row === 4 ? i % 7 + 2 : i % 7) * 0.91, y = 2.46 - row * 0.5, show = arsenal.display(w.look, LONG_GUNS.includes(w.look) ? 0.8 : w.look === 'flashbang' ? 0.2 : 0.34);
       show.traverse((m) => { m.castShadow = false; }); // 벽에 붙어 있어서 그림자가 안 보임
       show.position.set(x, y, 27.8); show.rotation.y = Math.PI / 2; building.group.add(show);
       sign(x, y - 0.235, 27.94, 0.88, 0.115, Math.PI, label([[`${w.name} · ${w.soon ? '준비 중' : w.maker ? '만든 사람 전용' : w.price + '포인트'}`, 60]], '#1c1f23', '#f3dfae'), 0.45);
@@ -1475,7 +1487,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
   function shape(geo, ...args) { const m = part(...args); m.geometry = geo; return m; }
   const soft = (...args) => shape(softBox, ...args), ball = (...args) => shape(ballGeo, ...args);
 
-  const allGuns = (shadow) => Object.fromEntries([...LONG_GUNS, ...HAND_GUNS, 'karambit', 'balisong', 'katana'].map((id) => [id, makeGun(id, shadow)]));
+  const allGuns = (shadow) => Object.fromEntries([...LONG_GUNS, ...HAND_GUNS, 'karambit', 'balisong', ...SWINGS].map((id) => [id, makeGun(id, shadow)]));
 
   // 3인칭에서 보이는 주인공
   const heroes = {};
@@ -1918,7 +1930,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
       if (w.look === 'fist') continue;
       const show = arsenal.display(w.look, 1);
       if (w.look === 'karambit') show.rotation.x = 1.1;
-      if (w.look === 'balisong') show.rotation.x = -1.4;
+      if (w.look === 'balisong') show.rotation.x = -1.4; if (w.look === 'shield') show.rotation.y = -Math.PI / 2;
       box.setFromObject(show).getSize(size);
       const fit = new THREE.Group(); fit.add(show); show.position.sub(box.getCenter(new V3())); fit.scale.setScalar(Math.min(1.02 / size.z, 0.5 / size.y));
       room.add(fit); renderer.render(room, eye); g.drawImage(renderer.domElement, 0, 0, W, H); room.remove(fit);
@@ -2123,7 +2135,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     clearPortals();
     clearList(rockets);
     blinded = 0;
-    for (const k in timers) delete timers[k]; parryTime = 0;
+    for (const k in timers) delete timers[k]; parryTime = rushTime = sawTime = 0; swingWait = null; shieldHp = 500;
     player.push = new V3(); player.vel = new V3(); player.jumpWait = 0; player.leapt = false;
     cutReload = null; player.spaceRest = false; clickWait = quickWait = altWait = rise = risen = sway = swayed = row = runBlend = 0;
     waveHold = false; jab = 9; turnTo = null; punch = levelTimer = quickTimer = inspect = spin = 0; toss = null; player.flinch = 0; player.downTime = 0;
@@ -2310,6 +2322,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     if (weapon.alt === 'air') airBlast();
     if (weapon.alt === 'heavy' && fireTimer <= 0) punchHit(true);
     if (weapon.alt === 'parry' && !(timers.parry > 0) && !(parryTime > 0)) startParry();
+    if (weapon.skill && !(timers.skill > 0) && (weapon.alt !== 'spin' || fireTimer <= 0)) useSkill();
     if (weapon.alt === 'fan' && fireTimer <= 0) {
       if (ammo[weapon.id] < 1) { startReload(); return; }
       burst = { left: ammo[weapon.id] - 1, gap: weapon.fan.gap, wait: weapon.fan.gap, spread: weapon.fan.spread };
@@ -2325,8 +2338,31 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
   }
   function clang(at, to, mine) { // 총알이 칼에 맞아 불꽃이 튀고 쏜 쪽으로 되돌아감
     sparks(at, tracerMat, 9, 0.035, 4.5); tracer(at, to); sound.play('parry', { vol: mine ? 0.75 : 0.9, vary: 0.07, most: 3, from: mine ? null : heard(at) });
-    if (mine) { katana.clash = 0; shake = Math.max(shake, 0.25); message('튕겨 냈어요!', 0.7); }
+    if (mine) { swings.katana.s.clash = 0; shake = Math.max(shake, 0.25); message('튕겨 냈어요!', 0.7); }
   }
+  // 큰 낫은 앞으로 돌진, 전기톱은 잠깐 빨리 달리기, 도끼는 돌려 베기
+  let rushTime = 0, sawTime = 0, sawBite = 0, sawVoice = null, sawEnd = 0, swingWait = null, shieldHp = 500;
+  function useSkill() {
+    const q = weapon.skill; timers.skill = q.wait; inspect = 0;
+    if (weapon.alt === 'dash') { const s = Math.sin(player.yaw), c = Math.cos(player.yaw); player.push.set(-s * q.speed, 0, -c * q.speed); player.slide = 0; sound.play('whoosh', { vol: 0.8, rate: 1.15 }); }
+    else if (weapon.alt === 'rev') { rushTime = q.time; sawSound(0.5); sound.play('whoosh', { vol: 0.4, rate: 0.9 }); }
+    else punchHit(true);
+  }
+  function sawSound(time = 0.16) { // 누르고 있는 동안 이어지는 톱 소리
+    sawVoice ??= sound.play('sawrun', { vol: 0.5, loop: true, vary: 0 }); clearTimeout(sawEnd);
+    sawEnd = setTimeout(() => { if (sawVoice) sawVoice.stop(0.18); sawVoice = null; }, time * 1000 + 60);
+  }
+  const sawing = () => sawTime > 0 || rushTime > 0 && weapon.saw > 0;
+  const spinChain = (g, on) => { const c = g.userData.chains, k = on && (performance.now() / 22 | 0) % 2 === 1; if (c) { c[0].visible = !k; c[1].visible = k; } };
+  // 방패: 들고 있는 동안 앞쪽에서 오는 총알을 대신 맞음
+  const shielding = () => !!weapon.shield && shieldHp > 0 && armed() && quickTimer <= 0 && player.hp > 0 && !(player.frozen > 0);
+  const faces = (pos, yaw, from) => { const x = from.x - pos.x, z = from.z - pos.z; return (-Math.sin(yaw) * x - Math.cos(yaw) * z) / (Math.hypot(x, z) || 1) > 0.5; };
+  function dent(at, mine, broke) { // 방패에 맞아 불꽃이 튐
+    sparks(at, tracerMat, 6, 0.03, 3.5); sound.play('shieldhit', { vol: mine ? 0.6 : 0.8, vary: 0.1, most: 3, from: mine ? null : heard(at) });
+    if (broke) { sound.play('shieldbreak', { vol: 0.9, from: mine ? null : heard(at) }); if (mine) message('방패가 부서졌어요! 다음 라운드에 새것이 돼요', 2); }
+    if (mine) { swings.shield.s.clash = 0; shake = Math.max(shake, broke ? 0.6 : 0.16); }
+  }
+  function blockShot(amount, from) { shieldHp = Math.max(0, shieldHp - amount); dent(bladeSpot(player.pos, Math.atan2(player.pos.x - from.x, player.pos.z - from.z), player.eye - 0.3), true, shieldHp <= 0); }
   const bladeSpot = (pos, yaw, high = 1.35) => new V3(pos.x - Math.sin(yaw) * 0.55, pos.y + high, pos.z - Math.cos(yaw) * 0.55);
   const lookDir = () => new V3(0, 0, -1).applyQuaternion(camera.quaternion);
   let seen1 = true; // 손에 든 무기가 눈앞에 보이는 중인지
@@ -2525,35 +2561,44 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     if (w.slot === 4 && ammo[w.id] <= 0) { message(rechargeText(w), 1); return; }
     burst = null;
     quick = w;
-    quickTimer = w.slot === 4 && !w.impact ? 0.66 : 0.35;
+    quickTimer = w.slot === 4 && !w.impact ? 0.66 : w.quick || 0.35;
     if (w.slot === 3) punchHit(); else throwGrenade();
   }
   function punchHit(heavy) { // 주먹과 칼. heavy: 칼의 센 공격
-    const w = loadout[2], range = heavy ? w.heavy.range : w.range || SETTINGS.punchRange;
+    const w = loadout[2];
     inspect = 0;
+    if (w.saw) { const quickly = weapon !== w; fireTimer = quickly ? 0.5 : w.delay + Math.max(fireTimer, -0.017); sawTime = quickly ? 0.45 : 0.17; sawSound(sawTime); strike(w, false, quickly ? w.saw : w.damage); return; }
     fireTimer = heavy ? w.heavy.delay : w.delay;
     jab = 0; jabPower = heavy ? 1.4 : 1; if (w.id === 'fist') { jabHand = -jabHand; nudge(jabHand * 0.22); } else nudge(heavy ? -0.5 : -0.25); // 주먹은 왼손과 오른손을 번갈아
     parryTime = 0; knife.cut = 0; knife.heavy = !!heavy; if (net) net.cuts = (net.cuts || 0) + 1;
-    sound.play('swing', { vol: w.id === 'fist' ? 0.3 : 0.5, rate: w.id === 'fist' ? 0.8 : w.parry ? 0.85 : 1.1 });
+    sound.play('swing', { vol: w.id === 'fist' ? 0.3 : 0.5, rate: w.id === 'fist' ? 0.8 : w.windup ? 0.72 : w.parry ? 0.85 : 1.1, delay: w.windup ? w.windup * 0.6 : 0 });
+    if (w.windup) swingWait = { w, heavy, t: w.windup }; else strike(w, heavy); // 무거운 것은 휘둘러 닿을 때 맞음
+  }
+  function strike(w, heavy, amount = w.damage) {
+    const range = heavy ? w.heavy.range : w.range || SETTINGS.punchRange, cone = (heavy ? w.heavy.cone : w.cone) ?? 0.6, many = heavy || w.parry || w.sweep;
     const eye = eyePos(), look = lookDir(), found = [];
     for (const e of enemies) {
       const c = new V3(e.pos.x, clamp(eye.y, e.pos.y + 0.3, e.pos.y + 1.9), e.pos.z), to = c.clone().sub(eye), d = to.length();
-      if (d < range + (e === boss ? 0.45 * e.size : 0) && to.normalize().dot(look) > 0.6 && canSee(eye, c)) found.push({ e, c, d });
+      if (d < range + (e === boss ? 0.45 * e.size : 0) && to.normalize().dot(look) > cone && canSee(eye, c)) found.push({ e, c, d });
     }
     found.sort((p, q) => p.d - q.d);
     if (!found.length) return;
-    sound.play(w.id === 'fist' ? 'punch' : 'stab', { vol: 0.85 }); shake = Math.max(shake, heavy ? 0.4 : 0.22); // 닿았을 때만 손에 턱 걸리는 느낌
+    if (!w.saw || sawBite <= 0) sound.play(w.id === 'fist' ? 'punch' : w.id === 'bat' ? 'batcrack' : w.id === 'shield' ? 'shieldhit' : 'stab', { vol: w.saw ? 0.5 : 0.85, vary: 0.06 }); if (w.saw && sawBite <= 0) sawBite = 0.22; if (w.id === 'axe') sound.play('thump', { vol: 0.5, rate: 1.15, most: 3 }); shake = Math.max(shake, w.saw ? 0.1 : heavy || w.id === 'axe' ? 0.4 : 0.22); // 닿았을 때만 손에 턱 걸리는 느낌
     if (found[0].e === boss) sound.play('thump', { vol: heavy ? 0.75 : 0.55, rate: w.id === 'fist' ? 1 : 1.2, vary: 0.08, most: 3 }); // 큰 몸은 묵직하게
-    for (const { e, c } of heavy || w.parry ? found : found.slice(0, 1)) { // 센 공격과 카타나는 닿는 적을 모두 벰
-      if (e.net && !w.heavy && !w.parry) { const d = e.pos.clone().sub(player.pos).setY(0).normalize(); sendFx(e, 'push', { x: r2(d.x * 3.4), z: r2(d.z * 3.4) }); }
-      else if (!w.heavy && !w.parry) { // 주먹에 맞으면 뒤로 밀려남
+    for (const { e, c } of many ? found : found.slice(0, 1)) { // 센 공격과 카타나, 큰 낫은 닿는 적을 모두 벰
+      if (e.net && w.id === 'fist') { const d = e.pos.clone().sub(player.pos).setY(0).normalize(); sendFx(e, 'push', { x: r2(d.x * 3.4), z: r2(d.z * 3.4) }); }
+      else if (w.id === 'fist') { // 주먹에 맞으면 뒤로 밀려남
         e.pos.addScaledVector(e.pos.clone().sub(player.pos).setY(0).normalize(), e === boss ? 0.12 : 0.8); // 큰 보스는 조금만 밀림
         pushOut(e.pos, 0.5);
       }
+      if (w.push && e.rig) { // 방망이와 방패에 맞으면 뒤로 날아감
+        e.shove = e.pos.clone().sub(player.pos).setY(0).normalize().multiplyScalar(e === boss ? 3 : w.push);
+        if (e.net) sendFx(e, 'push', { x: r2(e.shove.x), z: r2(e.shove.z) }); else if (e !== boss) { e.stagger = 1; e.swing = 0; e.cool = Math.max(e.cool || 0, 0.7); }
+      }
       // 적과 내가 같은 쪽을 보고 있으면 등 뒤 공격
-      const r = e.group.rotation.y, back = heavy && e.rig && Math.cos(r - player.yaw) > 0.5;
+      const r = e.group.rotation.y, back = heavy && w.heavy.back && e.rig && Math.cos(r - player.yaw) > 0.5;
       if (back) { if (w.alt !== 'flip') message('등 뒤 공격!', 0.8); tone(1300, 1900, 0.12, 0.1); }
-      damageEnemy(e, heavy ? back ? w.heavy.back : w.heavy.damage : w.damage, false, c, w.id);
+      damageEnemy(e, heavy ? back ? w.heavy.back : w.heavy.damage : amount, false, c, w.id);
     }
   }
   const throwMeshes = { grenade: () => makeBomb(true), flashbang: () => makeFlashbang(true), freeze: () => { const m = new THREE.Mesh(ballGeo, iceMat); m.scale.setScalar(0.18); return m; } };
@@ -3019,7 +3064,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     const spinning = weapon.warm && armed() && (mouse.fire || mouse.aim) && fireTimer < 0.3;
     spin = clamp(spin + (spinning ? dt / weapon.warm : -dt * 1.5), 0, 1);
     if (weapon.warm && spin > 0 && (spinSound -= dt) <= 0) { spinSound = 0.09; tone(60 + spin * 150, 70 + spin * 160, 0.1, 0.03, 'sawtooth'); }
-    const speed = (!armed() ? 1 : spinning ? weapon.spinMove / (mouse.aim ? 0.6 : 1) : weapon.move || 1) * (crouching && player.onGround ? SETTINGS.crouchSpeed : running ? SETTINGS.runSpeed : SETTINGS.walkSpeed * (mouse.aim ? 0.6 : 1)) * (player.slowed > 0 ? 0.5 : 1);
+    const speed = (!armed() ? 1 : spinning ? weapon.spinMove / (mouse.aim ? 0.6 : 1) : (weapon.move || 1) * (rushTime > 0 ? weapon.skill.speed : 1)) * (crouching && player.onGround ? SETTINGS.crouchSpeed : running ? SETTINGS.runSpeed : SETTINGS.walkSpeed * (mouse.aim ? 0.6 : 1)) * (player.slowed > 0 ? 0.5 : 1);
     const len = Math.hypot(f, s) || 1, sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
     const dirX = (-sin * f + cos * s) / len, dirZ = (-cos * f - sin * s) / len;
     player.slideWait = Math.max(0, (player.slideWait || 0) - dt);
@@ -3114,7 +3159,8 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
       timers[w.id] = timers[w.id] > 0 ? timers[w.id] - dt : w.recharge;
       if (timers[w.id] <= 0) { ammo[w.id]++; sound.play('pick', { vol: 0.22, vary: 0 }); }
     }
-    timers.air = Math.max(0, (timers.air || 0) - dt); timers.parry = Math.max(0, (timers.parry || 0) - dt); parryTime = Math.max(0, parryTime - dt);
+    timers.air = Math.max(0, (timers.air || 0) - dt); timers.parry = Math.max(0, (timers.parry || 0) - dt); parryTime = Math.max(0, parryTime - dt); timers.skill = Math.max(0, (timers.skill || 0) - dt); rushTime = weapon.saw ? Math.max(0, rushTime - dt) : 0; sawTime -= dt; sawBite -= dt;
+    if (swingWait) { const q = swingWait; if (q.w !== loadout[2] || q.w !== weapon && quickTimer <= 0 || held() || state !== 'play') swingWait = null; else if ((q.t -= dt) <= 0) { swingWait = null; strike(q.w, q.heavy); } }
     if (guardSent && !parrying()) { guardSent = false; if (duel?.net) netSend({ t: 'guard', off: true }); } // 베거나 무기를 바꾸면 튕기기도 끝남
     regenWait -= dt;
     for (const w of loadout) if (w.regen && regenWait <= 0) ammo[w.id] = Math.min(w.magazine, ammo[w.id] + w.regen * dt);
@@ -3239,7 +3285,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     }
     viewModel.visible = first && !player.car && (shown !== 'none' || hands) && !zoom;
     if (shown === 'karambit') moveKnife(dt); else if (shown === 'balisong') moveFlip(dt); else knife.cut += dt;
-    if (shown === 'katana') { katanaMoves.move(katana, knife.cut, parrying(), dt); bodyWeapons.katana.userData.hold = katana.hold; }
+    const swung = swings[shown]; if (swung) { swung.move(swung.s, knife.cut, shown === 'chainsaw' ? sawing() : parrying(), dt, knife.heavy); bodyWeapons[shown].userData.hold = swung.s.hold; for (const g of [viewWeapons[shown], bodyWeapons[shown]]) { spinChain(g, sawing()); if (g.userData.cracks) g.userData.cracks.visible = shieldHp <= 0; } }
     if (hands) poseClimb(); else if (viewModel.visible) poseView(shown, dip);
     // 걸음은 실제로 움직인 거리에 맞춤 (벽에 막히면 제자리)
     const mx = (player.pos.x - body.position.x) / (dt || 1), mz = (player.pos.z - body.position.z) / (dt || 1), jump = Math.hypot(mx, mz) > 16, cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
@@ -3257,7 +3303,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
       else if (shown === 'rpg') g.position.set(0.17, 0.03, -0.4 + recoil * 0.04);
       else if (LONG_GUNS.includes(shown)) g.position.set(0.13, -0.09, -0.36 + recoil * 0.04);
       else if (HAND_GUNS.includes(shown)) g.position.set(0.12, -0.02, -0.52 + recoil * 0.05);
-      else if (shown === 'katana') { g.position.copy(katana.p).add(SWORD_AT); g.quaternion.copy(katana.q); }
+      else if (swung) { g.position.copy(swung.s.p).add(shown === 'shield' ? SHIELD_AT : SWORD_AT); g.quaternion.copy(swung.s.q); }
       else if (shown === 'karambit' || shown === 'balisong') { /* 손을 움직인 다음 아래에서 손가락에 끼움 */ }
       else { g.position.set(0.24 - punch * 0.1, 0.08, -0.22 - punch * 0.4); g.rotation.x = 1.1 * (1 - clamp(punch, 0, 1)); }
     }
@@ -3280,17 +3326,17 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
       if (!g.userData.flash) continue;
       g.userData.flash.visible = flashTimer > 0;
     }
-    sweep(shown === 'katana' && !(fallen > 0) && katanaMoves.swing(knife.cut) ? (first ? viewWeapons : bodyWeapons).katana : null);
+    sweep(swung && !(fallen > 0) && swung.swing(knife.cut) ? (first ? viewWeapons : bodyWeapons)[shown] : null, swung);
   }
 
-  // 카타나를 휘두를 때 칼끝이 지나간 자리에 남는 옅은 빛
-  const katanaMoves = window.createKatanaMoves(THREE), katana = katanaMoves.create(), SWORD_AT = new V3(-0.01, 0.05, 0.06);
+  // 무기를 휘두를 때 칼끝이 지나간 자리에 남는 옅은 빛
+  const swings = Object.fromEntries(SWINGS.map((id) => { const m = window.createMeleeMoves(THREE, id); return [id, { ...m, s: m.create() }]; })), SWORD_AT = new V3(-0.01, 0.05, 0.06), SHIELD_AT = new V3(-0.01, 0.16, 0.06);
   const sweepN = 12, sweepPos = new Float32Array(sweepN * 6), sweepCol = new Float32Array(sweepN * 6), sweepGeo = new THREE.BufferGeometry(), sweepAt = [];
   sweepGeo.setAttribute('position', new THREE.BufferAttribute(sweepPos, 3)); sweepGeo.setAttribute('color', new THREE.BufferAttribute(sweepCol, 3));
   sweepGeo.setIndex(Array.from({ length: sweepN - 1 }, (_, i) => [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3]).flat()); sweepGeo.setDrawRange(0, 0);
   const sweepMesh = new THREE.Mesh(sweepGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); sweepMesh.frustumCulled = false; scene.add(sweepMesh);
-  function sweep(g) {
-    if (g) { g.updateWorldMatrix(true, false); sweepAt.unshift([new V3(0, 0.005, -0.34).applyMatrix4(g.matrixWorld), new V3(0, 0.024, -0.75).applyMatrix4(g.matrixWorld)]); if (sweepAt.length > sweepN) sweepAt.pop(); } else if (sweepAt.length) { sweepAt.pop(); sweepAt.pop(); }
+  function sweep(g, kind) {
+    if (g) { g.updateWorldMatrix(true, false); sweepAt.unshift(kind.trail.map((p) => p.clone().applyMatrix4(g.matrixWorld))); if (sweepAt.length > sweepN) sweepAt.pop(); } else if (sweepAt.length) { sweepAt.pop(); sweepAt.pop(); }
     const n = sweepAt.length; sweepGeo.setDrawRange(0, n > 1 ? (n - 1) * 6 : 0); if (n < 2) return;
     sweepAt.forEach(([a, b], i) => { a.toArray(sweepPos, i * 6); b.toArray(sweepPos, i * 6 + 3); const k = (1 - i / n) ** 1.5; sweepCol.fill(k * 0.25, i * 6, i * 6 + 3); sweepCol.fill(k, i * 6 + 3, i * 6 + 6); });
     sweepGeo.attributes.position.needsUpdate = sweepGeo.attributes.color.needsUpdate = true;
@@ -3487,7 +3533,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     const t = performance.now() / 1000, step = player.step || 0, g = viewWeapons[id], k = g.userData;
     const show = Math.sin(inspect / 1.6 * Math.PI), bomb = isBomb(id), T = bomb && toss && toss.w.look === id ? toss.t : 0;
     const big = LONG_GUNS.includes(id), aim = k.sight && !weapon.alt && weapon.slot < 3 ? aimBlend : 0;
-    const at = id === 'minigun' ? [0.2, -0.36, -0.46] : id === 'rpg' ? [0.17, -0.17, -0.52] : big ? [0.12, -0.195, -0.34] : HAND_GUNS.includes(id) ? [0.125, -0.15, -0.47] : id === 'karambit' ? [0.13, -0.14, -0.42] : id === 'balisong' ? [0.13, -0.17, -0.42] : id === 'katana' ? [0, 0, 0] : [0.17, -0.15, -0.4];
+    const at = id === 'minigun' ? [0.2, -0.36, -0.46] : id === 'rpg' ? [0.17, -0.17, -0.52] : big ? [0.12, -0.195, -0.34] : HAND_GUNS.includes(id) ? [0.125, -0.15, -0.47] : id === 'karambit' ? [0.13, -0.14, -0.42] : id === 'balisong' ? [0.13, -0.17, -0.42] : swings[id] ? [0, 0, 0] : [0.17, -0.15, -0.4];
     viewGun.position.set(at[0] * (1 - aim) + Math.sin(player.walk) * 0.009 * step, at[1] * (1 - aim) - ((k.sight || 0) + 0.004) * aim + Math.abs(Math.cos(player.walk)) * 0.011 * step + Math.sin(t * 1.7) * 0.0016 - dip * 0.07 - player.lag * 0.028 * (1 - aim * 0.7) + player.bob * 0.16 * (1 - aim * 0.7), at[2] + (big ? -0.06 : -0.1) * aim + recoil * 0.045);
     viewGun.rotation.set(player.lag * -0.06 * (1 - aim) + player.bob * 0.5 * (1 - aim) + recoil * 0.055 * (1 - aim * 0.6) - dip * (id === 'rpg' ? 0.08 : 0.35) + show * 0.25, show * 0.9 + (big ? 0.02 : 0.035) * (1 - aim), dip * 0.35 + show * 0.35);
     const loose = 1 - aim * 0.93; // 조준하면 거의 흔들리지 않음
@@ -3498,7 +3544,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
       viewGun.position.x -= knife.at.x; viewGun.position.y += knife.at.y; viewGun.position.z -= knife.at.z;
       viewGun.rotation.x += knife.tip; viewGun.rotation.y += knife.turn; if (id === 'balisong') viewGun.rotation.z += knife.bank;
     }
-    let hold = id === 'karambit' || id === 'balisong' ? { right: knife.hold, left: null } : id === 'katana' ? katana.hold : k.hold;
+    let hold = id === 'karambit' || id === 'balisong' ? { right: knife.hold, left: null } : swings[id] ? swings[id].s.hold : k.hold;
     if (id === 'fist') {
       hold = FIST;
       viewGun.rotation.set(show * 0.4 + drag.y * 0.7, drag.x * 0.7, show * 0.6 - drag.side * 0.03); viewGun.position.set(0, Math.sin(player.walk) * 0.008 * step, 0);
@@ -3514,7 +3560,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     viewGun.updateMatrix();
     const rig = viewArms[character.id];
     viewM.copy(rig.group.matrix.compose(rig.group.position, rig.group.quaternion, rig.group.scale)).invert().multiply(viewGun.matrix);
-    if (id === 'katana') { g.position.copy(katana.p); g.quaternion.copy(katana.q); g.updateMatrix(); viewM.multiply(g.matrix); }
+    if (swings[id]) { const s = swings[id].s; g.position.copy(s.p); g.quaternion.copy(s.q); g.updateMatrix(); viewM.multiply(g.matrix); }
     rig.view(hold.right, hold.left, viewM);
     if (id === 'karambit' || id === 'balisong') putKnife(g, rig, viewM);
   }
@@ -3746,6 +3792,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
         const e = enemies.filter((q) => q.hp > 0).sort((a, b) => a.pos.distanceTo(p) - b.pos.distanceTo(p)).find((q) => (q.pos.x - p.x) * -j.vel.x + (q.pos.z - p.z) * -j.vel.z > 0), to = e ? new V3(e.pos.x, e.pos.y + 1.2, e.pos.z) : p.clone().add(new V3(-j.vel.x, 1, -j.vel.z)), time = clamp(to.distanceTo(p) / 15, 0.12, 1);
         clang(p.clone(), to, true); j.vel.copy(to).sub(p).divideScalar(time); j.vel.y += 4.9 * time; j.back = true; j.life = 3; return false;
       }
+      else if (near && shielding() && !(j.stone > 1) && faces(player.pos, player.yaw, tmp.copy(player.pos).addScaledVector(j.vel, -1))) { blockShot(10, tmp); j.back = true; smash(j); return true; } // 방패에 부딪혀 깨짐
       if (t <= go + 0.05 || near && !j.back) { if (!near) p.addScaledVector(dir, Math.max(0, t - 0.05)); smash(j); return true; }
       p.addScaledVector(j.vel, dt); return p.y < 0;
     });
@@ -3812,7 +3859,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     const blind = e.blind > 0, to = Math.atan2(-dx, -dz), off = Math.abs(Math.atan2(Math.sin(to - m.yaw), Math.cos(to - m.yaw)));
     aimAt.set(player.pos.x, player.pos.y + player.eye * 0.72, player.pos.z);
     if (e.hp < m.hp) { m.alert = 3; m.last.copy(player.pos); m.hp = e.hp; } // 맞으면 쏜 쪽을 봄
-    if (flashTimer > 0 && d < 32) { m.alert = Math.max(m.alert, 1.5); m.last.copy(player.pos); } // 총소리
+    if (flashTimer > 0 && d < 32 || sawing() && d < 40) { m.alert = Math.max(m.alert, 1.5); m.last.copy(player.pos); } // 총소리
     m.see = !blind && (off < 1.15 || m.alert > 0 || d < 3.5) && (canSee(eye, aimAt) || canSee(eye, face)) && (d < 2.5 || !toys.hides(map, eye, aimAt));
     m.alert -= dt;
     if (m.see) { m.goal = null; m.sight += dt; m.lost = 0; m.last.copy(player.pos); m.alert = Math.max(m.alert, 1.5); } else { m.sight = Math.max(0, m.sight - dt * 2); m.lost += dt; }
@@ -4016,6 +4063,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     const s = SHOTS[w.id];
     if (s) { const from = heard(e.pos); sound.play(s.name, { ...s, from, delay: Math.min(0.2, from.far / 340), echo: s.name === 'silent' ? 0.12 : 1 }); } // 멀리서 쏘면 조금 늦게 들림
     if (total > 0 && parrying() && duel?.phase === 'fight') { const to = new V3(e.pos.x, e.pos.y + 1.2, e.pos.z); clang(bladeSpot(player.pos, player.yaw, player.eye - 0.2), to, true); damageEnemy(e, Math.round(total), false, to, 'katana'); return; } // 카타나로 튕겨 낸 총알은 쏜 상대가 맞음
+    if (total > 0 && shielding() && duel?.phase === 'fight' && faces(player.pos, player.yaw, e.pos)) { blockShot(Math.round(total), e.pos); return; }
     if (total > 0) hurtPlayer(Math.round(total), e.pos);
   }
   function rivalThrow(e) { // 팔을 젖혔다가 던짐
@@ -4105,7 +4153,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
   // ---------- 진짜 사람과 하는 대전 ----------
   // 방과 판 진행, 체력과 점수는 together.js가 맡고, 여기서는 보여 주기와 보내기만 함.
   // 상대는 enemies에 type 'rival', net: 그 사람의 번호로 들어가고, 우리 팀은 mates에 들어감 (내 총알은 우리 팀을 지나감)
-  const crews = new Map(), LOOKS = ['none', 'fist', 'grenade', 'flashbang', 'karambit', 'balisong', 'katana', ...LONG_GUNS, ...HAND_GUNS];
+  const crews = new Map(), LOOKS = ['none', 'fist', 'grenade', 'flashbang', 'karambit', 'balisong', ...SWINGS, ...LONG_GUNS, ...HAND_GUNS];
   const r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000, trio = (v) => [r2(v.x), r2(v.y), r2(v.z)];
   const isTrio = (p) => Array.isArray(p) && p.length === 3 && p.every((v) => Number.isFinite(v) && Math.abs(v) < 500);
   const personOf = (id) => net?.room?.people.find((p) => p.id === id), myTeam = () => personOf(net.id)?.team ?? 0;
@@ -4144,6 +4192,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     else if (m.t === 'hp') netHp(m, p);
     else if (m.t === 'down') netDown(m, p);
     else if (m.t === 'parry') netParry(m);
+    else if (m.t === 'block') netBlock(m);
     else if (m.t === 'over') {
       const won = m.win === myTeam(); duel.phase = 'done'; duel.me = m.score[myTeam()]; duel.foe = m.score[1 - myTeam()]; mouse.fire = mouse.click = mouse.aim = false; burst = null;
       message(won ? `이번 판은 ${net.n > 1 ? '우리 팀이' : '내가'} 이겼어요!` : '이번 판은 상대가 이겼어요', DUEL.over); sound.play(won ? 'level' : 'lose', { vol: 0.45, vary: 0 }); drawDuel();
@@ -4193,7 +4242,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
   function netRound(m) {
     const first = !duel?.net, keep = first ? null : { ...stats };
     if (first) { inLobby = false; thirdPerson = gameView === 3; viewBlend = thirdPerson ? 1 : 0; spot = null; field = net.map; duel = { net: true, me: 0, foe: 0, round: 0, phase: 'ready', wait: 0, skill: 0 }; }
-    net.r = duel.round = m.round; duel.me = m.score[myTeam()]; duel.foe = m.score[1 - myTeam()]; net.sent = 0; net.left = 0;
+    net.r = duel.round = m.round; duel.me = m.score[myTeam()]; duel.foe = m.score[1 - myTeam()]; net.sent = 0; net.left = 0; net.shield = false;
     resetGame(); if (keep) Object.assign(stats, keep);
     const mine = spotFor(m.slots[net.id] || 0, myTeam(), m); player.pos.set(mine[0], 0, mine[1]); player.yaw = Math.atan2(mine[0], mine[1]);
     duel.phase = 'ready'; duel.wait = DUEL.ready; duel.old = 9;
@@ -4217,17 +4266,18 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     if (duel.phase === 'fight') stats.time += dt;
     if (duel.phase === 'ready') { duel.wait = Math.max(0.01, duel.wait - dt); const n = Math.ceil(duel.wait); if (n !== duel.old) { duel.old = n; message(String(n), 1.1); sound.play('tick', { vol: 0.42, rate: 0.8, vary: 0 }); } } // 시작은 심판이 알려 줄 때
     for (const e of [...mates]) updateCrew(e, dt);
+    if (shielding() !== net.shield) { net.shield = shielding(); netSend({ t: 'guard', k: 'shield', on: net.shield }); }
     if ((net.sent -= dt) <= 0) { net.sent = 0.05; netSend({ t: 's', s: myState() }); }
   }
   let myPose = null; // 이번 순간 내 몸이 취한 자세 (updateCamera에서 채움)
   function myState() {
     const o = myPose || {}, L = player.ladder && player.ladder !== true;
-    const flags = (o.air ? 1 : 0) | (o.slide ? 2 : 0) | (player.frozen > 0 ? 4 : 0) | (player.lifted > 0 ? 8 : 0) | (jetTime > 0 && weapon.fire === 'flame' && armed() ? 16 : 0) | (jabHand < 0 ? 32 : 0) | (knife.heavy ? 64 : 0) | (L ? 128 : 0) | (parrying() ? 256 : 0);
+    const flags = (o.air ? 1 : 0) | (o.slide ? 2 : 0) | (player.frozen > 0 ? 4 : 0) | (player.lifted > 0 ? 8 : 0) | (jetTime > 0 && weapon.fire === 'flame' && armed() ? 16 : 0) | (jabHand < 0 ? 32 : 0) | (knife.heavy ? 64 : 0) | (L ? 128 : 0) | (parrying() ? 256 : 0) | (sawing() ? 512 : 0);
     return [r3(performance.now() / 1000), r2(player.pos.x), r2(player.pos.y), r2(player.pos.z), r3(player.yaw), r3(player.pitch), flags, lastShown || 'none', r2(o.crouch || 0), r2(climbBlend), L ? r2(player.pos.y - L.y0) : 0, r2(player.climbPhase || 0), r2(o.mantle || 0), r2(o.toss || 0), r2(reload > 0 ? reload : 0), r2(punch), net.cuts || 0, r3(body.rotation.y), r2(player.vy), ALL_WEAPONS.indexOf(weapon)];
   }
   function updateCrew(e, dt) { // 다른 사람의 몸: 받은 값을 그대로 따라 함
     const now = performance.now() / 1000, s = e.track.at(now), g = e.group; e.flash -= dt; e.spark -= dt; e.shown -= dt; e.recoil *= Math.exp(-18 * dt); e.stagger = Math.max(0, e.stagger - dt * 2.5); e.liftWait = Math.max(0, (e.liftWait || 0) - dt); e.lift = Math.max(0, (e.lift || 0) - dt); e.iced = Math.max(0, (e.iced || 0) - dt);
-    const v = (i, a, b) => s && Number.isFinite(s[i]) ? clamp(s[i], a, b) : 0, flags = v(6, 0, 511) | 0;
+    const v = (i, a, b) => s && Number.isFinite(s[i]) ? clamp(s[i], a, b) : 0, flags = v(6, 0, 1023) | 0;
     if (s) { e.pos.set(clamp(s[1], -HALF, HALF), clamp(s[2], -1, 40), clamp(s[3], -HALF, HALF)); e.yaw = s[4]; e.pitch = clamp(s[5], -1.5, 1.5); const w = ALL_WEAPONS[v(19, 0, 99) | 0]; if (w) e.w = w; }
     const look = s && LOOKS.includes(s[7]) ? s[7] : 'rifle', yaw = e.yaw ?? g.rotation.y, gun = crewGun(e, look), long = LONG_GUNS.includes(look), hand = HAND_GUNS.includes(look), toss = v(13, 0, 1.2);
     if (e.look !== look) { e.rig.keep(); e.look = look; }
@@ -4242,7 +4292,11 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     if (frozen && !e.ice) { e.ice = new THREE.Mesh(iceGeo, iceMat); e.ice.position.y = 0.95; g.add(e.ice); } else if (!frozen && e.ice) { g.remove(e.ice); e.ice = null; }
     const cuts = v(16, 0, 1e6); if (s && e.cuts !== undefined && cuts !== e.cuts) { e.blade.cut = 0; e.blade.heavy = !!(flags & 64); sound.play('swing', { vol: 0.5, rate: look === 'fist' ? 0.8 : 1.1, from: heard(e.pos) }); } if (s) e.cuts = cuts;
     const edge = look === 'karambit' || look === 'balisong'; if (edge) moveBlade(e.blade, look, dt);
-    if (look === 'katana' && gun) { const k = e.sword ??= katanaMoves.create(); e.blade.cut += dt; katanaMoves.move(k, e.blade.cut, !!(flags & 256), dt); gun.userData.hold = k.hold; gun.position.copy(k.p).add(SWORD_AT); gun.quaternion.copy(k.q); }
+    if (swings[look] && gun) {
+      const m = swings[look], k = e.sword?.look === look ? e.sword : e.sword = Object.assign(m.create(), { look }), saw = !!(flags & 512); e.blade.cut += dt; m.move(k, e.blade.cut, look === 'chainsaw' ? saw : !!(flags & 256), dt, e.blade.heavy);
+      gun.userData.hold = k.hold; gun.position.copy(k.p).add(look === 'shield' ? SHIELD_AT : SWORD_AT); gun.quaternion.copy(k.q); spinChain(gun, saw); if (gun.userData.cracks) gun.userData.cracks.visible = e.broke === duel.round;
+      if (saw && !((e.roar = (e.roar || 0) - dt) > 0)) { e.roar = 0.36; sound.play('sawburst', { vol: 0.9, vary: 0.04, most: 4, from: heard(e.pos) }); }
+    }
     const vx = (e.pos.x - e.was.x) / (dt || 1), vz = (e.pos.z - e.was.z) / (dt || 1), c = Math.cos(yaw), n = Math.sin(yaw), fast = Math.hypot(vx, vz), still = fast > 16; e.was.copy(e.pos);
     g.rotation.y = s && Number.isFinite(s[17]) ? s[17] : yaw;
     const left = v(14, 0, 10), full = e.w.reload || 1; if (left > 0 && !(e.reload > 0)) e.loadAt = 0; e.reload = left;
@@ -4291,6 +4345,11 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     const spot = (id) => id === net.id ? { pos: player.pos, yaw: player.yaw } : crews.get(id)?.e, q = spot(m.id), p = spot(m.by); if (!q || !p) return;
     const to = new V3(p.pos.x, p.pos.y + 1.2, p.pos.z), mine = m.id === net.id; clang(bladeSpot(q.pos, Math.atan2(q.pos.x - to.x, q.pos.z - to.z), mine ? player.eye - 0.2 : 1.35), to, mine);
     if (!mine) { q.hp = clamp(Number(m.hp) || 1, 1, 400); if (q.sword) q.sword.clash = 0; if (m.by === net.id) message('카타나에 튕겼어요!', 0.9); }
+  }
+  function netBlock(m) { // 누가 방패로 총알을 막음
+    const mine = m.id === net.id, q = mine ? player : crews.get(m.id)?.e, p = m.by === net.id ? player : crews.get(m.by)?.e; if (!q || !p) return;
+    const left = clamp(Number(m.left) || 0, 0, 500); dent(bladeSpot(q.pos, Math.atan2(q.pos.x - p.pos.x, q.pos.z - p.pos.z), 1.25), mine, left <= 0);
+    if (mine) shieldHp = left; else { if (q.sword) q.sword.clash = 0; if (left <= 0) q.broke = duel.round; if (m.by === net.id) message(left > 0 ? '방패에 막혔어요!' : '방패를 부쉈어요!', 0.9); }
   }
   function netDown(m, p) {
     if (!p) return; const killer = personOf(m.by), how = howName(m.how), team = (q) => q && q.team === myTeam();
@@ -4732,7 +4791,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     $('loadBar').style.opacity = ready && reload > 0 ? 1 : 0;
     if (reload > 0) $('loadBar').firstElementChild.style.transform = `scaleX(${clamp(1 - reload / reloadTime, 0, 1).toFixed(3)})`;
     const ammoText = weapon.name + '<br>' + (reload > 0 ? '재장전 중...' : weapon.magazine ? `<b${few ? ` style="color:${ammo[weapon.id] < 1 ? '#ff6b5e' : '#ffb347'}"` : ''}>${Math.floor(ammo[weapon.id])}</b> / ${weapon.magazine}` : '<b>∞</b>') + (weapon.reserve ? `<br>남은 총알 ${inLobby ? '∞' : reserve[weapon.id]}` : '')
-      + (weapon.recharge && timers[weapon.id] > 0 && ammo[weapon.id] < weapon.magazine ? `<br>${Math.ceil(timers[weapon.id])}초 뒤 채워짐` : '') + (weapon.alt === 'air' ? `<br>바람 ${timers.air > 0 ? Math.ceil(timers.air) + '초' : '준비됨'}` : '') + (weapon.parry ? `<br>튕겨 내기 ${parryTime > 0 ? '하는 중' : timers.parry > 0 ? Math.ceil(timers.parry) + '초' : '준비됨'}` : '') + (weapon.slot === 4 && !weapon.alt ? '<br><small>오른쪽 클릭: 날아갈 길 보기</small>' : '');
+      + (weapon.recharge && timers[weapon.id] > 0 && ammo[weapon.id] < weapon.magazine ? `<br>${Math.ceil(timers[weapon.id])}초 뒤 채워짐` : '') + (weapon.alt === 'air' ? `<br>바람 ${timers.air > 0 ? Math.ceil(timers.air) + '초' : '준비됨'}` : '') + (weapon.parry ? `<br>튕겨 내기 ${parryTime > 0 ? '하는 중' : timers.parry > 0 ? Math.ceil(timers.parry) + '초' : '준비됨'}` : '') + (weapon.skill ? `<br>${weapon.skill.name} ${timers.skill > 0 ? Math.ceil(timers.skill) + '초' : '준비됨'}` : '') + (weapon.shield ? `<br>${shieldHp > 0 ? '방패 ' + Math.ceil(shieldHp / 5) + '%' : '방패 부서짐'}` : '') + (weapon.slot === 4 && !weapon.alt ? '<br><small>오른쪽 클릭: 날아갈 길 보기</small>' : '');
     if (ammoText !== ammoShown) $('ammo').innerHTML = ammoShown = ammoText;
     [...$('weapons').children].forEach((el, i) => el.classList.toggle('on', loadout[i] === weapon));
     levelTimer -= dt;

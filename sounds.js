@@ -81,10 +81,10 @@ window.createSoundKit = function () {
 
   // 계산으로 만드는 소리 (made-sounds.js). 하나씩 나눠서 만들어 화면이 멈칫하지 않게 함
   async function make(c) {
-    for (const [name, [time, draw]] of Object.entries(window.MADE_SOUNDS || {})) {
+    for (const [name, [time, draw, round]] of Object.entries(window.MADE_SOUNDS || {})) {
       await new Promise((r) => setTimeout(r, 25));
       const b = c.createBuffer(1, Math.floor(c.sampleRate * time), c.sampleRate), d = b.getChannelData(0), n = d.length, end = Math.min(n, Math.floor(c.sampleRate * 0.05)); let top = 0;
-      draw(d, c.sampleRate); for (let i = 0; i < end; i++) d[n - 1 - i] *= i / end;
+      draw(d, c.sampleRate); if (!round) for (let i = 0; i < end; i++) d[n - 1 - i] *= i / end; // round: 이어서 되풀이하는 소리는 끝을 줄이지 않음
       for (let i = 0; i < n; i++) top = Math.max(top, Math.abs(d[i])); if (top > 0) for (let i = 0; i < n; i++) d[i] *= 0.8 / top;
       buffers[name] = b;
     }

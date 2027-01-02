@@ -1,42 +1,5 @@
 // 사실적인 무기 모양. 모델 파일은 models/gun-*.js 에 있고 출처는 models/WEAPONS-LICENSE.md 에 있어요.
 // 모든 무기의 원점은 오른손으로 잡는 곳이고, 총구는 -Z, 위는 +Y 방향이에요. 크기는 실제 미터예요.
-// 아래의 카타나 움직임은 그림 없이 따로 시험할 수 있게 나눠 둠
-// 카타나를 든 두 손의 움직임. 1인칭, 3인칭, 다른 사람이 모두 같은 것을 씀
-// 자세 한 줄: [오른손 자리], [칼끝 쪽], [날이 선 쪽]. cut: 벤 뒤 지난 시간, guard: 총알을 튕기는 자세
-window.createKatanaMoves = function (THREE) {
-  const V3 = THREE.Vector3, M = new THREE.Matrix4();
-  const key = (p, b, e) => { const z = new V3(...b).normalize().negate(), y = new V3(...e).negate(); y.addScaledVector(z, -y.dot(z)).normalize(); return { p: new V3(...p), q: new THREE.Quaternion().setFromRotationMatrix(M.makeBasis(new V3().crossVectors(y, z), y, z)) }; };
-  const IDLE = key([0.085, -0.25, -0.41], [-0.3, 0.64, -0.71], [-0.62, -0.5, -0.6]), GUARD = key([0.14, -0.17, -0.4], [-0.55, 0.82, -0.16], [-0.6, -0.3, -0.74]);
-  const CUTS = [
-    [key([0.19, -0.07, -0.33], [0.4, 0.86, 0.06], [-0.5, 0, -0.85]), key([0.06, -0.13, -0.5], [0.05, 0.3, -0.95], [-0.7, -0.7, -0.2]), key([-0.08, -0.33, -0.43], [-0.8, -0.04, -0.6], [-0.5, -0.6, 0.65])], // 오른쪽 위에서 왼쪽 아래로
-    [key([-0.07, -0.24, -0.4], [-0.86, 0.02, -0.5], [0.5, 0.1, -0.86]), key([0.05, -0.2, -0.51], [-0.02, 0.1, -0.99], [1, 0.25, 0]), key([0.19, -0.12, -0.42], [0.8, 0.34, -0.48], [0.5, 0.3, 0.8])], // 왼쪽에서 오른쪽으로 올려 베기
-    [key([0.05, 0.04, -0.34], [0.1, 0.92, 0.36], [0, 0.36, -0.92]), key([0.035, -0.1, -0.53], [0.02, 0.36, -0.93], [0, -0.93, -0.36]), key([0.03, -0.35, -0.47], [-0.06, -0.06, -0.99], [0, -0.98, 0.1])], // 위에서 아래로
-  ];
-  const T = { up: 0.055, end: 0.18, stay: 0.27, back: 0.52 }, soft = (a, b, t) => THREE.MathUtils.smoothstep(t, a, b), from = { p: new V3(), q: new THREE.Quaternion() };
-  const grip = (side) => ({ p: new V3(0, 0, side > 0 ? -0.006 : 0.13), dir: new V3(), palm: new V3(-side, 0.1, 0).normalize(), curl: [0.66, 0.76, 0.82, 0.86], thumb: 0.62, out: 0.026, along: 0.9 }), arm = new V3(), inv = new THREE.Quaternion();
-  const create = () => wrists({ hold: { right: grip(1), left: grip(-1) }, last: 9, style: -1, guard: 0, clash: 9, p: IDLE.p.clone(), q: IDLE.q.clone(), p0: IDLE.p.clone(), q0: IDLE.q.clone() });
-  function wrists(s) { // 칼의 방향이 바뀌어도 팔뚝이 아래에서 올라오도록 손목을 꺾음
-    inv.copy(s.q).invert();
-    for (const [h, side] of [[s.hold.right, 1], [s.hold.left, -1]]) { arm.set(-side * 0.25, 0.35, -0.9).applyQuaternion(inv); const a = THREE.MathUtils.clamp(Math.atan2(-arm.y, -arm.z) + 0.4, 0.5, 1.05); h.dir.set(-side * 0.1, -Math.sin(a), -Math.cos(a)).normalize(); }
-    return s;
-  }
-  function move(s, cut, guard, dt) {
-    if (cut < s.last) { s.style = (s.style + 1) % CUTS.length; s.p0.copy(s.p); s.q0.copy(s.q); } s.last = cut; s.clash += dt;
-    s.guard += ((guard ? 1 : 0) - s.guard) * (1 - Math.exp(-(guard ? 26 : 11) * dt));
-    from.p.copy(IDLE.p).lerp(GUARD.p, s.guard); from.q.copy(IDLE.q).slerp(GUARD.q, s.guard);
-    if (cut < T.back && s.style >= 0) {
-      const [a, b, c] = CUTS[s.style];
-      if (cut < T.up) { const k = soft(0, T.up, cut); s.p.copy(s.p0).lerp(a.p, k); s.q.copy(s.q0).slerp(a.q, k); } else {
-        const u = THREE.MathUtils.clamp((cut - T.up) / (T.end - T.up), 0, 1), k = u * (1.5 - 0.5 * u); // 처음에 가장 빠르고 끝에서 멈춤
-        if (k < 0.5) { s.p.copy(a.p).lerp(b.p, k * 2); s.q.copy(a.q).slerp(b.q, k * 2); } else { s.p.copy(b.p).lerp(c.p, k * 2 - 1); s.q.copy(b.q).slerp(c.q, k * 2 - 1); }
-        const r = soft(T.stay, T.back, cut); s.p.lerp(from.p, r); s.q.slerp(from.q, r);
-      }
-    } else { s.p.copy(from.p); s.q.copy(from.q); }
-    if (s.clash < 0.25) { const k = Math.exp(-s.clash * 16) * s.guard; s.p.z += 0.05 * k; s.p.x += Math.sin(s.clash * 70) * 0.012 * k; s.q.multiply(from.q.setFromAxisAngle(from.p.set(1, 0, 0.5).normalize(), 0.16 * k)); } // 총알이 부딪힌 순간 칼이 밀렸다 돌아옴
-    wrists(s);
-  }
-  return { create, move, swing: (cut) => cut > T.up && cut < T.stay };
-};
 window.createGunKit = async function (THREE) {
   const { RoundedBoxGeometry } = await import('three/addons/geometries/RoundedBoxGeometry.js');
   const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
@@ -347,6 +310,8 @@ window.createGunKit = async function (THREE) {
     slab(loop, 0.0016, 0.0022, 0.0021, satin);
   }
 
+  const melee = window.createMelee(THREE, { metal, scratches, add, box, tube, once, satin, honed, bright, steel, black, brass, rubber, gunmetal, redMetal, merge: mergeGeometries }); // melee.js
+  Object.assign(DATA, melee.data);
   const EXTRA = { // 우리가 생각한 무기에 붙는 빛나는 부품
     laser(g) {
       add(g, tube(0.0125, 0.26), cyan, 0, 0.055, -0.27);
@@ -392,7 +357,7 @@ window.createGunKit = async function (THREE) {
     if (d.model) models[d.model].forEach((p, i) => { const m = add(inner, p.geo, p.mat); if (id === 'rpg' && i === 1) g.userData.rocket = m; });
     if (d.real) for (const p of real.build(d.real)) add(inner, p.geo, p.mat);
     if (id === 'minigun') buildMinigun(inner);
-    if (id === 'karambit') buildKarambit(inner); if (id === 'katana') buildKatana(inner);
+    if (id === 'karambit') buildKarambit(inner); if (id === 'katana' || melee.data[id]) { melee.build(id, inner, id === 'katana' ? buildKatana : null); Object.assign(g.userData, inner.userData); }
     if (id === 'balisong') g.userData.flip = buildBalisong(inner);
     if (EXTRA[id]) EXTRA[id](inner);
     if (g.userData.barrels === undefined && inner.userData.barrels) g.userData.barrels = inner.userData.barrels;
@@ -403,7 +368,7 @@ window.createGunKit = async function (THREE) {
     flash.scale.setScalar(0.34); flash.visible = false;
     muzzle.add(flash); g.add(muzzle);
     Object.assign(g.userData, { muzzle, flash, sight: d.sight - grip.y, hold: handles(d, grip) });
-    if (id === 'katana') g.userData.hold = window.createKatanaMoves(THREE).create().hold; // 두 손을 앞뒤로 나란히 잡음
+    if (id === 'katana' || melee.data[id]) g.userData.hold = window.createMeleeMoves(THREE, id).create().hold; // 두 손으로 잡음
     return g;
   }
   function display(id, size) { // 진열용: 가운데를 맞추고 size 길이로 키움

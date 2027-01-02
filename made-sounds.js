@@ -10,6 +10,12 @@ window.MADE_SOUNDS = (() => {
   }
   function boomy(d, R, at, from, to, vol, long) { let ph = 0; const s = Math.floor(at * R); for (let i = 0; s + i < d.length; i++) { const t = i / R, e = Math.exp(-t / long); if (e < 0.001) break; ph += TAU * (to + (from - to) * Math.exp(-t * 22)) / R; d[s + i] += Math.sin(ph) * vol * e * Math.min(1, i / (0.002 * R)); } }
   function dusty(d, R, at, vol, long, cut, low = 0) { let a = 0, b = 0; const s = Math.floor(at * R), k = 1 - Math.exp(-TAU * cut / R), h = 1 - Math.exp(-TAU * low / R); for (let i = 0; s + i < d.length; i++) { const e = Math.exp(-i / R / long); if (e < 0.001) break; a += (rnd() - a) * k; b += (a - b) * h; d[s + i] += (low ? a - b : a) * vol * e * Math.min(1, i / (0.0015 * R)); } }
+  function saw(d, R, time) {
+    const n = d.length, beats = Math.round(time * 92); let a = 0;
+    for (let c = 0; c < beats; c++) { const s = Math.floor(c / beats * n), v = 0.75 + 0.25 * Math.sin(c * 2.4) * Math.cos(c * 0.7 * TAU / 7), f = 148 + 14 * Math.sin(c / beats * TAU * 3), L = Math.floor(0.03 * R); a = 0;
+      for (let i = 0; i < L; i++) { const t = i / R; a += (rnd() - a) * 0.42; d[(s + i) % n] += (Math.sin(TAU * f * t) * Math.exp(-t * 95) + a * 1.5 * Math.exp(-t * 120)) * v * Math.min(1, i / 14); } }
+    for (const [f, v] of [[810, 0.05], [1215, 0.04], [1830, 0.03], [2460, 0.02]]) { const k = Math.round(f * time) * TAU / n, w = Math.round(time * 46) * TAU / n; for (let i = 0; i < n; i++) d[i] += Math.sin(i * k) * v * (0.7 + 0.3 * Math.sin(i * w)); }
+  }
   const TIN = [[1, 1, 1], [1.61, 0.7, 0.8], [2.43, 0.55, 0.6], [3.87, 0.35, 0.35]];
   const N = { G4: 392, C5: 523.25, D5: 587.33, E5: 659.26, G5: 783.99, A5: 880, C6: 1046.5, E6: 1318.5, G6: 1568 };
   return {
@@ -25,6 +31,11 @@ window.MADE_SOUNDS = (() => {
     pick: [0.6, (d, R) => { dusty(d, R, 0, 0.7, 0.035, 3200, 500); bell(d, R, 0.03, N.E5, 0.26, 0.09); bell(d, R, 0.1, N.A5, 0.28, 0.13); }],
     doorbell: [1.9, (d, R) => { const P = [[1, 1, 1], [2.76, 0.5, 0.5], [5.4, 0.24, 0.26], [8.9, 0.1, 0.12]]; [[0, 1980, 0.3], [0.09, 2210, 0.2], [0.21, 1980, 0.22], [0.34, 2210, 0.12], [0.5, 1980, 0.08]].forEach(([t, f, v]) => bell(d, R, t, f, v, 0.3, 0.001, P)); }],
     parry: [1.3, (d, R) => { const P = [[1, 1, 1], [1.47, 0.8, 0.9], [2.09, 0.65, 0.75], [2.83, 0.5, 0.6], [3.91, 0.36, 0.45], [5.3, 0.22, 0.3]]; dusty(d, R, 0, 1.7, 0.008, 6500, 700); boomy(d, R, 0, 420, 170, 0.5, 0.02); bell(d, R, 0, 1870, 0.24, 0.2, 0.0005, P); bell(d, R, 0.003, 2790, 0.13, 0.13, 0.0005, P); }], // 칼이 총알을 튕겨 내는 소리
+    // 전기톱: 엔진이 1초에 92번 터지는 소리와 사슬이 도는 소리. 끝과 처음이 이어짐. sawburst는 다른 사람이 쓸 때 짧게
+    sawrun: [2, (d, R) => saw(d, R, 2), true], sawburst: [0.55, (d, R) => { saw(d, R, 0.55); const n = d.length; for (let i = 0; i < n; i++) d[i] *= Math.min(1, i / (0.05 * R)) * Math.min(1, (n - i) / (0.16 * R)); }],
+    batcrack: [0.5, (d, R) => { const P = [[1, 1, 1], [2.3, 0.6, 0.6], [3.7, 0.35, 0.4]]; dusty(d, R, 0, 1.5, 0.007, 5200, 300); boomy(d, R, 0, 240, 92, 1, 0.05); bell(d, R, 0, 640, 0.34, 0.03, 0.0006, P); }], // 나무 방망이에 맞는 소리
+    shieldhit: [0.6, (d, R) => { const P = [[1, 1, 1], [1.37, 0.8, 0.8], [1.93, 0.6, 0.6], [2.71, 0.4, 0.4]]; dusty(d, R, 0, 1.4, 0.012, 4200, 250); boomy(d, R, 0, 210, 105, 0.9, 0.05); bell(d, R, 0, 410, 0.3, 0.07, 0.0006, P); }], // 방패에 총알이 부딪히는 소리
+    shieldbreak: [1.1, (d, R) => { const P = [[1, 1, 1], [1.53, 0.7, 0.7], [2.41, 0.5, 0.5]]; dusty(d, R, 0, 1.8, 0.06, 6000, 500); boomy(d, R, 0, 190, 70, 1, 0.09); [[0, 1900], [0.05, 2600], [0.11, 2250], [0.19, 3100], [0.3, 2750], [0.46, 3400]].forEach(([t, f]) => bell(d, R, t, f, 0.16, 0.05, 0.0005, P)); }], // 방패의 창이 깨지는 소리
     clink: [0.5, (d, R) => { const P = [[1, 1, 1], [1.61, 0.7, 0.8], [2.43, 0.55, 0.6], [3.87, 0.4, 0.35], [5.1, 0.25, 0.25]]; bell(d, R, 0, 1430, 0.24, 0.05, 0.0006, P); bell(d, R, 0.045, 1530, 0.1, 0.035, 0.0006, P); boomy(d, R, 0, 330, 130, 0.5, 0.03); dusty(d, R, 0, 1.1, 0.012, 4200, 300); }],
     drag1: [0.5, (d, R) => drag(d, R, 1)], drag2: [0.55, (d, R) => drag(d, R, 1.17)], drag3: [0.45, (d, R) => drag(d, R, 0.88)],
     quake: [1.6, (d, R) => { boomy(d, R, 0, 120, 38, 0.8, 0.24); dusty(d, R, 0, 2.2, 0.14, 420); for (let k = 0; k < 11; k++) dusty(d, R, 0.12 + k * 0.055 + Math.abs(rnd()) * 0.04, 0.55 * Math.exp(-k * 0.2), 0.014, 1900, 250); }],
