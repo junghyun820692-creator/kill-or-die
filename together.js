@@ -11,7 +11,7 @@
 
   function createRoom({ n, map, maps, send, now = () => performance.now() / 1000, roll = Math.random }) {
     const people = new Map();
-    let phase = 'gather', until = 0, round = 0, score = [0, 0], fresh = false, order = 0, hostId = null, build;
+    let phase = 'gather', opening = false, until = 0, round = 0, score = [0, 0], fresh = false, order = 0, hostId = null, build;
     const all = (m, but) => { for (const id of people.keys()) if (id !== but) send(id, m); };
     const team = (t) => [...people.values()].filter((p) => p.team === t).sort((a, b) => a.order - b.order);
     const show = () => all({ t: 'room', n, map, host: hostId, phase, people: [...people.values()].map((p) => ({ id: p.id, name: p.name, who: p.who, team: p.team })) });
@@ -37,12 +37,13 @@
       for (const p of people.values()) p.loaded = false;
       all({ t: 'load', map, n });
     }
-    function nextRound() {
-      round++; phase = 'ready'; until = now() + RULES.ready;
+    function nextRound(first) { // first: 첫 판은 자리를 잡고 무기부터 고른 다음 시작
+      round++; opening = !!first; phase = first ? 'pick' : 'ready'; until = now() + (first ? RULES.pick : RULES.ready);
       const slots = {}; for (const t of [0, 1]) team(t).forEach((p, i) => { slots[p.id] = i; });
       for (const p of people.values()) { p.hp = RULES.hp; p.ready = false; p.state = null; }
-      all({ t: 'round', round, pair: round - 1, flip: roll() < 0.5, score, slots, wait: RULES.ready });
+      all({ t: 'round', round, pair: round - 1, flip: roll() < 0.5, score, slots, wait: RULES.ready, first: opening });
     }
+    function begin() { opening = false; phase = 'ready'; until = now() + RULES.ready; for (const p of people.values()) p.ready = false; all({ t: 'begin', wait: RULES.ready }); }
     function finish(win, why) {
       phase = 'gather'; all({ t: 'end', win, score, why }); show();
     }
@@ -93,13 +94,13 @@
     function tick() {
       const t = now();
       for (const p of [...people.values()]) if (p.id !== hostId && t - p.seen > RULES.quiet) { send(p.id, { t: 'no', why: 'quiet' }); leave(p.id); }
-      if (phase === 'load' && ([...people.values()].every((p) => p.loaded))) nextRound();
+      if (phase === 'load' && ([...people.values()].every((p) => p.loaded))) nextRound(true);
       else if (phase === 'load' && t > until) { for (const p of [...people.values()]) if (!p.loaded) { send(p.id, { t: 'no', why: 'slow' }); leave(p.id); } }
       else if (phase === 'ready' && t > until) { phase = 'fight'; all({ t: 'go', round }); }
       else if (phase === 'done' && t > until) {
         if (Math.max(...score) >= RULES.wins) finish(score[0] > score[1] ? 0 : 1);
         else { phase = 'pick'; until = t + RULES.pick; all({ t: 'pick', score, wait: RULES.pick }); }
-      } else if (phase === 'pick' && (t > until || [...people.values()].every((p) => p.ready))) nextRound();
+      } else if (phase === 'pick' && (t > until || [...people.values()].every((p) => p.ready))) { if (opening) begin(); else nextRound(); }
       if (fresh) { fresh = false; const s = {}; for (const p of people.values()) if (p.state) s[p.id] = p.state; all({ t: 'all', r: round, s }); }
     }
     return { join, receive, leave, tick, get phase() { return phase; }, get score() { return score; }, get round() { return round; }, people, size: () => people.size };

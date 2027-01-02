@@ -35,7 +35,7 @@ const WEAPONS = [
 ];
 // 상점에서 포인트로 사는 무기. 한 줄 추가하면 상점에 바로 나와요.
 // price: 가격(포인트), slot: 들어갈 칸(1~4), look: 생김새, note: 상점에 보이는 설명
-const MADE = '1월 2일 10:16'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
+const MADE = '1월 2일 10:27'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
 const SHOP_WEAPONS = [
   { id: 'karambit', name: '카람빗', price: 30, slot: 3, look: 'karambit', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'heavy', note: '오른쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
   { id: 'balisong', name: '발리송', price: 30, slot: 3, look: 'balisong', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'flip', note: '오른쪽 클릭: 돌리기, 돌리면서 왼쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
@@ -1898,13 +1898,13 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
   function startMap() {
     closeMaps(); save('map', mapPick);
     if (maps[mapPick]) { enterDuel(mapPick); return; }
-    lockMouse(); fadeTo('맵을 준비하는 중', async () => { await readyArena(mapPick); enterDuel(mapPick); });
+    startAudio(); fadeTo('맵을 준비하는 중', async () => { await readyArena(mapPick); enterDuel(mapPick); });
   }
   $('mapsGo').onclick = () => { $('mapsGo').blur(); startMap(); };
   $('mapsClose').onclick = () => { $('mapsClose').blur(); closeMaps(); lockMouse(); };
   // 라운드가 끝날 때마다 가진 무기 중에서 다음 라운드에 쓸 것을 고름. 고르는 동안에는 좀비가 나오지 않음
   const icons = {};
-  let picked = false;
+  let picked = false, pickFirst = false, pickAt = 0, hand = null; // pickFirst: 연습이나 대전을 막 시작할 때. hand: 고르는 화면에서 마지막에 누른 칸
   function drawIcons() { // 무기 모습을 미리 작은 그림으로 찍어 둠
     const W = 240, H = 120, room = new THREE.Scene(), eye = new THREE.OrthographicCamera(-0.56, 0.56, 0.28, -0.28, 0.1, 10), sunny = new THREE.DirectionalLight(0xffffff, 3.2), box = new THREE.Box3(), size = new V3();
     room.background = new THREE.Color(0x1d3750); room.environment = studio;
@@ -1935,7 +1935,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
         b.className = on ? 'on' : '';
         b.title = weaponStats(w);
         b.innerHTML = `${icons[w.id] ? `<img src="${icons[w.id]}" alt="">` : '<em>👊</em>'}${w.name}<small>${weapon === w ? (binOpen ? '손에 들었어요' : '손에 들고 시작') : on ? '골랐어요' : binOpen && !has(w) ? `${w.price}포인트` : ''}</small>`;
-        b.onclick = () => { if (binOpen) tryWeapon(w); else { equip(w); selectWeapon(slot - 1); } drawPick(); };
+        b.onclick = () => { if (binOpen) tryWeapon(w); else { equip(w); selectWeapon(slot - 1); hand = slot - 1; } drawPick(); };
         return b;
       }));
       col.append(h, cards);
@@ -1951,8 +1951,8 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     drawPick(); $('pick').hidden = false; $('pickList').scrollTop = 0;
     if (document.pointerLockElement) document.exitPointerLock();
   }
-  function openPick() {
-    binOpen = false;
+  function openPick(first) {
+    binOpen = false; pickFirst = first === true; pickAt = performance.now(); hand = loadout.includes(weapon) ? loadout.indexOf(weapon) : null;
     state = 'pick';
     mouse.fire = mouse.click = mouse.aim = false;
     for (const k in keys) keys[k] = false;
@@ -1962,6 +1962,12 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     $('pickGo').textContent = wave + 1 >= SETTINGS.rounds ? '마지막 라운드 시작' : `${wave + 1}라운드 시작`;
     if (duel) $('pickGo').textContent = duel.net ? '준비됐어요' : '다음 판 시작';
     if (duel?.net) { $('pickTitle').textContent = `${net.n > 1 ? '우리 팀' : '나'} ${duel.me} : ${duel.foe} 상대`; $('pickNote').textContent = `기본 무기와 내가 포인트로 산 무기만 쓸 수 있어요. 모두 준비되거나 ${window.Together.RULES.pick}초가 지나면 시작해요.`; }
+    if (pickFirst) {
+      $('pickTitle').textContent = '무기 고르기';
+      $('pickNote').textContent = '가진 무기 중에서 칸마다 하나씩 골라요. 마지막에 누른 무기를 손에 들고 시작해요.';
+      if (duel?.net) $('pickNote').textContent = `기본 무기와 내가 포인트로 산 무기만 쓸 수 있어요. 모두 준비되거나 ${window.Together.RULES.pick}초가 지나면 시작해요.`;
+      $('pickGo').textContent = duel?.net ? '준비됐어요' : duel ? '대전 시작' : '연습 시작';
+    }
     drawPick();
     $('pick').hidden = false;
     if (document.pointerLockElement) document.exitPointerLock();
@@ -1970,11 +1976,15 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     $('pick').hidden = true;
     if (binOpen) { binOpen = false; if (state === 'pick') { state = 'play'; lockMouse(); } return; }
     if (duel?.net) { state = 'play'; netSend({ t: 'ready' }); message('다른 사람을 기다리는 중…', 20); lockMouse(); return; }
-    state = 'play'; picked = true; waveTimer = 0.8;
-    if (duel) startRound();
+    state = 'play';
+    picked = true; waveTimer = 0.8;
+    if (duel && !pickFirst) startRound(); else hand = null; // 첫 판은 자리를 이미 잡아 두었음
+    pickFirst = false;
     lockMouse();
   }
-  $('pickGo').onclick = () => { $('pickGo').blur(); closePick(); };
+  setInterval(() => { if (duel?.net && state === 'pick' && !binOpen) $('pickGo').textContent = `준비됐어요 (${Math.max(0, Math.ceil(window.Together.RULES.pick - (performance.now() - pickAt) / 1000))}초)`; }, 250); // 사람과 할 때는 남은 시간을 보여 줌
+  const pickGo = () => { if (binOpen || performance.now() - pickAt > 350) closePick(); }; // 앞 화면을 두 번 누른 것이 이 화면까지 넘기지 않게
+  $('pickGo').onclick = () => { $('pickGo').blur(); pickGo(); };
   $('quality').value = quality;
   $('quality').onchange = (e) => { setQuality(e.target.value); save('quality', quality); };
   let baseFov = 75, volume = 1;
@@ -2107,7 +2117,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     player.pos.set(map.start[0], 0, map.start[1]);
     Object.assign(player, { climbing: false, ladder: false, mantle: null, climbLeft: SETTINGS.climbTime, high: 0, slipped: false, eye: 1.6, slide: 0, vy: 0, onGround: true, airTime: 0, bob: 0, bobV: 0, lag: 0, yaw: 0, pitch: 0, hp: SETTINGS.playerHp });
     for (const w of ALL_WEAPONS) { ammo[w.id] = w.magazine; reserve[w.id] = w.reserve; }
-    fair(!!duel?.net); weapon = loadout[startWeapon];
+    fair(!!duel?.net); weapon = loadout[duel && hand !== null ? hand : startWeapon]; hand = null; // 다음 판은 고르는 화면에서 마지막에 누른 무기를 들고 시작
     burst = null;
     clearPortals();
     clearList(rockets);
@@ -3719,7 +3729,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
   const rivals = {}, distRival = new Int32Array(N * N), distGoal = new V3();
   let duel = null, rival = null, net = null; // net: 진짜 사람과 하는 대전 (방, 연결)
   const mates = []; // 사람과 하는 팀 대전에서 우리 팀
-  const held = () => fading || !!duel && (duel.phase === 'ready' || player.hp <= 0 || player.frozen > 0 || player.lifted > 0); // 시작을 기다리거나 쓰러져 있을 때
+  const held = () => fading || !!duel && (duel.phase === 'ready' || duel.early || player.hp <= 0 || player.frozen > 0 || player.lifted > 0); // 시작을 기다리거나 쓰러져 있을 때
   const oneName = () => character.id === 'man' ? 'woman' : 'man'; // 상대는 내가 고르지 않은 캐릭터
 
   function makeRival(id) {
@@ -4007,7 +4017,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     inLobby = false; thirdPerson = gameView === 3; viewBlend = thirdPerson ? 1 : 0; spot = null; field = where;
     duel = { me: 0, foe: 0, round: 0, phase: 'ready', wait: 0, skill: clamp(Number(saved.skill ?? 0.35) || 0, 0.05, DUEL.best), won: Number(saved.won) || 0, lost: Number(saved.lost) || 0 };
     startRound();
-    resume(); lockMouse();
+    resume(); openPick(true);
   }
   function startRound() {
     const keep = duel.round ? { ...stats } : null, spots = { hospital: WARD_SPOTS, ...arenas?.spots }[field] || DUEL_SPOTS, pair = spots[duel.round % spots.length], swap = Math.random() < 0.5, a = pair[swap ? 1 : 0], b = pair[swap ? 0 : 1], ids = Object.keys(RIVAL_GUNS);
@@ -4090,6 +4100,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     else if (m.t === 'round') { netRound(m); net.go?.(); net.go = null; }
     else if (m.t === 'left') { crews.get(m.id)?.e && dropOut(crews.get(m.id).e); if (duel?.net) message(`${window.Together.nick(m.name, '한 사람')}님이 나갔어요`, 2.5); }
     else if (!duel?.net) return;
+    else if (m.t === 'begin') { duel.phase = 'ready'; duel.early = pickFirst = false; duel.wait = DUEL.ready; duel.old = 9; hand = null; $('pick').hidden = true; if (state !== 'play') resume(); lockMouse(true); }
     else if (m.t === 'go') { duel.phase = 'fight'; message('시작!', 1); sound.play('go', { vol: 0.6, vary: 0 }); }
     else if (m.t === 'all') { if (m.r === net.r) for (const [id, s] of Object.entries(m.s)) if (id !== net.id) crews.get(id)?.track.push(s, performance.now() / 1000); }
     else if (m.t === 'hp') netHp(m, p);
@@ -4157,7 +4168,8 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
         type: 'rival', hp: DUEL.hp, seed: 0.5, cool: 0, swing: 0, stagger: 0, flash: 0, walk: 0, shown: 0, recoil: 0, spark: 0, freeze: 0, was: rig.group.position.clone(), look: 'none', w: WEAPONS[0], blade: { cut: 9, free: 0, spin: 0, at: new V3(), lean: new THREE.Euler(), hold: { p: new V3(), dir: new V3(), palm: new V3(), curl: [0, 0, 0, 0], thumb: 0.7, out: 0.02 } } };
       (mate ? mates : enemies).push(e);
     }
-    drawDuel(); $('friends').hidden = true; if (state !== 'play') resume(); lockMouse(true);
+    drawDuel(); $('friends').hidden = true; if (state !== 'play') resume();
+    if (m.first) { duel.phase = 'pick'; duel.early = true; openPick(true); } else lockMouse(true); // 첫 판은 무기부터 고름. 심판이 begin을 보내면 셋을 셈
   }
   function dropOut(e) { // 나간 사람은 그 자리에서 사라짐
     const list = e.mate ? mates : enemies, i = list.indexOf(e); if (i >= 0) { list.splice(i, 1); scene.remove(e.group); }
@@ -5032,8 +5044,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     spot = null;
     resetGame();
     drawMissions();
-    resume();
-    lockMouse();
+    resume(); openPick(true);
   }
   $('go').onclick = () => { $('go').blur(); enterGame(); };
   $('home').onclick = () => { $('home').blur(); if ((state === 'over' || state === 'win') && performance.now() - menuAt < 700) return; quitNet(); enterLobby(); };
@@ -5094,7 +5105,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     if (state === 'pause' && e.code === 'KeyO' && !e.repeat && e.target.tagName !== 'SELECT') { $('play').click(); return; }
     if (state === 'maps' && e.code === 'Enter') { e.preventDefault(); if (!e.repeat) startMap(); return; }
     if (state === 'pick' && binOpen && (e.code === 'KeyE' || e.code === 'Escape') && !e.repeat) { closePick(); return; }
-    if (state === 'pick' && e.code === 'Enter') { e.preventDefault(); if (!e.repeat) closePick(); return; }
+    if (state === 'pick' && e.code === 'Enter') { e.preventDefault(); if (!e.repeat) pickGo(); return; }
     if (state !== 'play') return;
     if (['Space', 'Tab', 'AltLeft'].includes(e.code)) e.preventDefault();
     keys[e.code] = true;
