@@ -1,5 +1,6 @@
 // 사다리에서 손이나 발 하나가 지금 있을 자리. up: 발의 높이, reach: 발에서 잡는 곳까지, odd: 0이면 짝수 번째, 1이면 홀수 번째 가로대. y: 발에서 잰 높이, off: 옮기는 동안 벽에서 떨어진 정도
-window.rungAt = (up, reach, odd) => { const c = ((up + reach - 0.3) / 0.3 - odd) / 2, n = Math.floor(c), t = Math.max(0, (c - n - 0.6) / 0.4), e = t * t * (3 - 2 * t); return { y: 0.3 + 0.3 * (2 * (n + e) + odd) - up, off: Math.sin(e * Math.PI) * 0.1, e }; };
+// gap: 가로대 사이의 거리. 한쪽이 옮겨 가는 동안 다른 쪽은 늘 잡고 있음
+window.rungAt = (up, reach, odd, gap = 0.3) => { const c = ((up + reach - 0.3) / gap - odd) / 2, n = Math.floor(c), t = Math.max(0, (c - n - 0.52) / 0.48), e = t * t * (3 - 2 * t); return { y: 0.3 + gap * (2 * (n + e) + odd) - up, off: Math.sin(e * Math.PI) * 0.1, e }; };
 // 사람 모델(주인공, 좀비)을 불러오고 뼈대를 움직이는 코드
 // 사람: VALID Avatar Library (MIT, models/PEOPLE-LICENSE.md), 좀비: Microsoft Rocketbox (MIT, characters-rocketbox/LICENSE.md)
 window.createCharacterKit = async function (THREE) {
@@ -662,8 +663,8 @@ window.createCharacterKit = async function (THREE) {
     }
     // 벽타기: 손을 번갈아 위로 뻗고 발로 벽을 밀며 올라감. over: 꼭대기를 짚고 몸을 넘기는 정도(0~1)
     // 사다리: 손과 발이 진짜 가로대(0.3미터마다)를 하나씩 번갈아 잡고 디딤. up: 사다리 아래에서 발까지의 높이, far: 몸에서 가로대까지
-    rungs(k, up, far) {
-      const R = window.rungAt, sway = R(up, 1.8, 0).e * (R(up, 1.8, 0).e < 1 ? 1 : 0) - R(up, 1.8, 1).e * (R(up, 1.8, 1).e < 1 ? 1 : 0);
+    rungs(k, up, far, gap) {
+      const R = (a, b, c) => window.rungAt(a, b, c, gap), sway = R(up, 1.8, 0).e * (R(up, 1.8, 0).e < 1 ? 1 : 0) - R(up, 1.8, 1).e * (R(up, 1.8, 1).e < 1 ? 1 : 0);
       this.bend('Spine1', -0.16 * k, 0, sway * 0.05 * k); this.bend('Spine2', -0.06 * k, sway * 0.07 * k, 0); this.bend('Neck', 0.2 * k, 0, 0); this.bend('Head', 0.25 * k, 0, 0);
       for (const [side, s] of [['L', -1], ['R', 1]]) {
         const h = R(up, 1.8, side === 'R' ? 0 : 1), g = R(up, 0.46, side === 'R' ? 1 : 0), f0 = this.t.rest[idx[`${side}_Finger2`]].p.clone().sub(this.t.rest[idx[`${side}_Hand`]].p).normalize();

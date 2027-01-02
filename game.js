@@ -35,7 +35,7 @@ const WEAPONS = [
 ];
 // 상점에서 포인트로 사는 무기. 한 줄 추가하면 상점에 바로 나와요.
 // price: 가격(포인트), slot: 들어갈 칸(1~4), look: 생김새, note: 상점에 보이는 설명
-const MADE = '1월 2일 09:15'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
+const MADE = '1월 2일 09:21'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
 const SHOP_WEAPONS = [
   { id: 'karambit', name: '카람빗', price: 30, slot: 3, look: 'karambit', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'heavy', note: '오른쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
   { id: 'balisong', name: '발리송', price: 30, slot: 3, look: 'balisong', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'flip', note: '오른쪽 클릭: 돌리기, 돌리면서 왼쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
@@ -1351,7 +1351,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     e.stagger = Math.max(0, e.stagger - dt * 2.5); e.numb = Math.max(0, (e.numb || 0) - dt); e.cool -= dt; e.blind = Math.max(0, (e.blind || 0) - dt); e.slow = Math.max(0, (e.slow || 0) - dt); e.trip = Math.max(0, (e.trip || 0) - dt); e.cry = Math.max(0, (e.cry || 0) - dt); if (frozen && (e.freeze -= dt) <= 0) thaw(e);
     const pace = frozen ? 0 : (1 - e.stagger * 0.8) * (e.slow > 0 ? 0.5 : 1) * (e.blind > 0 ? 0.2 : 1), slide = 1 - Math.exp(-10 * dt); u.lost = plan || player.ladder ? 0 : u.lost + dt;
     if (u.phase === 'climb' || u.phase === 'down') {
-      const down = u.phase === 'down', v = (down ? 2.2 : runner ? 2.3 : 1.45) * pace; e.pos.x += (ladX - e.pos.x) * slide; e.pos.z += (ladZ - e.pos.z) * slide; e.pos.y += (down ? -v : v) * dt; e.walk += v * dt * 5.2; if (u.lost > 1.5) u.phase = 'down';
+      const down = u.phase === 'down', v = (down ? 0.95 : runner ? 1 : 0.68) * pace; e.pos.x += (ladX - e.pos.x) * slide; e.pos.z += (ladZ - e.pos.z) * slide; e.pos.y += (down ? -v : v) * dt; e.walk += v * dt * 5.2; if (u.lost > 1.5) u.phase = 'down';
       if (!down && u.phase === 'climb' && e.pos.y > L.land.y - 0.85) { u.phase = 'over'; u.t = 0; u.from = e.pos.clone(); } else if (down && e.pos.y <= base) { e.pos.y = base; e.up = null; e.rig.keep(); }
     } else if (u.phase === 'over' || u.phase === 'under') {
       u.t = Math.min(1, u.t + dt / (runner ? 0.5 : 0.75) * pace); const k = u.phase === 'over' ? u.t : 1 - u.t, y = Math.min(1, k * 1.7), s = clamp(k * 1.7 - 0.7, 0, 1), y0 = L.land.y - 0.85; e.pos.set(ladX + (L.land.x - ladX) * s, y0 + (L.land.y - y0) * y, ladZ + (L.land.z - ladZ) * s); e.walk += dt * 5;
@@ -2925,9 +2925,13 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     return false;
   }
   // 사다리: W로 올라가고 S로 내려감. Shift를 누르면 빠르게, 스페이스는 손 놓기
+  // 지금 잡고 있는 사다리. 도시의 긴 사다리도 맵의 사다리처럼 가로대를 하나씩 잡음
+  function holding() { return player.ladder === true ? holding.city ??= { x: city.LADDER.stand + 0.18, z: city.LADDER.z, y0: 0, yaw: -Math.PI / 2, fx: 1, fz: 0, gap: 0.31 } : player.ladder || null; }
+  // 오르는 빠르기(1초에 몇 미터). 발로 밀 때 빨라지고 발을 옮길 때 느려져서 진짜로 한 칸씩 오르는 것처럼 보임
+  const climbPace = (v, up, gap = 0.3) => v * (1 - 0.3 * Math.cos(((up + 0.16) / gap - 0.55) * Math.PI * 2));
   function onLadder(dt) {
-    const M = player.ladder === true ? null : player.ladder, L = M ? { stand: M.x, z: M.z } : city.LADDER, low = M ? M.y0 : 0; if (player.descend && !(keys.KeyW || keys.KeyS || keys.KeyA || keys.KeyD)) player.descend = false; // 위에서 걸어 나온 그대로 누르고 있으면 계속 내려감
-    const go = M && player.descend ? -1 : (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), v = go * (keys.ShiftLeft ? 5.2 : M ? 3.1 : 2.5), old = player.pos.y;
+    const M = player.ladder === true ? null : player.ladder, L = M ? { stand: M.x, z: M.z } : { stand: holding().x, z: city.LADDER.z }, low = M ? M.y0 : 0; if (player.descend && !(keys.KeyW || keys.KeyS || keys.KeyA || keys.KeyD)) player.descend = false; // 위에서 걸어 나온 그대로 누르고 있으면 계속 내려감
+    const go = M && player.descend ? -1 : (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), v = climbPace(go * (keys.ShiftLeft ? 1.4 : 0.88), player.pos.y - low, holding().gap), old = player.pos.y;
     player.climbing = true; player.wallYaw = M ? M.yaw : -Math.PI / 2; player.speed = 0; player.vy = 0; player.airTime = 0.2; player.onGround = false; player.vel.set(0, 0, 0); player.push.set(0, 0, 0); player.eye += (1.6 - player.eye) * (1 - Math.exp(-11 * dt)); player.slide = 0; player.bob = 0;
     player.pos.x += (L.stand - player.pos.x) * Math.min(1, dt * 12); player.pos.z += (L.z - player.pos.z) * Math.min(1, dt * 12);
     player.pos.y = Math.max(low, old + v * dt);
@@ -3196,7 +3200,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     }
     if (heroRig.mix) heroRig.mix.k += dt / (heroRig.mix.time || 0.25); // 무기를 바꾼 뒤 새 자세로 넘어감. 이게 없으면 바꾸기 전 자세로 굳어 버림
     if (fallen > 0) heroRig.drop({ fall: player.downTime, how: 'back', rate: 1.35 });
-    else heroRig.hero(myPose = { climb: climbBlend > 0.02 ? climbBlend : 0, rungs: player.ladder && player.ladder !== true ? [player.pos.y - player.ladder.y0, player.ladder.wood ? 0.33 : 0.36] : null, climbPhase: player.climbPhase || 0, mantle: player.mantle && !player.mantle.step ? player.mantle.t : 0, weapon: LONG_GUNS.includes(shown) ? 'rifle' : HAND_GUNS.includes(shown) ? 'pistol' : shown === 'flashbang' ? 'grenade' : shown, knife: knife.hold, slash: knife.at, lean: shown === 'balisong' ? knife.lean : null, pitch: player.pitch, vel: bodyVel, dt, turn: player.yaw, hurt: player.flinch, toss: toss && toss.w.look === shown ? toss.t : 0, crouch: Math.min(1, (1.6 - player.eye) / 0.5),
+    else heroRig.hero(myPose = { climb: climbBlend > 0.02 ? climbBlend : 0, rungs: player.ladder ? [player.pos.y - holding().y0, holding().wood ? 0.33 : 0.36, holding().gap] : null, climbPhase: player.climbPhase || 0, mantle: player.mantle && !player.mantle.step ? player.mantle.t : 0, weapon: LONG_GUNS.includes(shown) ? 'rifle' : HAND_GUNS.includes(shown) ? 'pistol' : shown === 'flashbang' ? 'grenade' : shown, knife: knife.hold, slash: knife.at, lean: shown === 'balisong' ? knife.lean : null, pitch: player.pitch, vel: bodyVel, dt, turn: player.yaw, hurt: player.flinch, toss: toss && toss.w.look === shown ? toss.t : 0, crouch: Math.min(1, (1.6 - player.eye) / 0.5),
       slide: player.slide > 0 ? 1 : 0, air: !player.onGround && (player.airTime > 0.07 || player.vy > 2), vy: player.vy, bob: player.bob, lag: player.lag, dip, recoil, punch, hand: jabHand, time: performance.now() / 1000, gun: shown === 'none' || shown === 'fist' || shown === 'karambit' || shown === 'balisong' ? null : bodyWeapons[shown] });
     if (!(fallen > 0)) { // 총의 흔들림과 발소리를 실제 걸음에 맞춤
       const go = Math.hypot(player.vel.x, player.vel.z), down = heroRig.stepped();
@@ -3378,11 +3382,11 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     left: { p: new V3(), dir: new V3(0.1, 0.94, -0.34).normalize(), palm: new V3(0, -0.34, -0.94), curl: SHUT, thumb: 0.7, out: 0.022 },
   };
   function poseClimb() { // 1인칭에서 벽을 타는 두 손
-    const m = Math.sin(player.climbPhase || 0), over = player.mantle ? player.mantle.t : 0, turn = (player.wallYaw || 0) - player.yaw, rig = viewArms[character.id], M = player.ladder && player.ladder !== true ? player.ladder : null;
+    const m = Math.sin(player.climbPhase || 0), over = player.mantle ? player.mantle.t : 0, turn = (player.wallYaw || 0) - player.yaw, rig = viewArms[character.id], M = holding();
     if (M && !over) { // 맵의 사다리: 손이 가로대를 잡고 그 자리에 있음
       const c = camera.position, dx = M.x - c.x, dz = M.z - c.z, far = dx * M.fx + dz * M.fz + (M.wood ? 0.33 : 0.36), side = -dx * M.fz + dz * M.fx;
       viewGun.position.set(0, 0, 0); viewGun.quaternion.copy(camera.quaternion).invert().multiply(ladderQ.setFromAxisAngle(UP, M.yaw));
-      for (const [g, s] of [[GRAB.right, 1], [GRAB.left, -1]]) { const h = window.rungAt(player.pos.y - M.y0, 1.74, s > 0 ? 0 : 1); g.out = M.wood ? 0.042 : 0.026; g.p.set(side + s * 0.13, player.pos.y + h.y - c.y + (M.wood ? 0.004 : 0.002), -far + 0.012 + h.off); g.curl = h.off > 0.03 ? OPEN : SHUT; }
+      for (const [g, s] of [[GRAB.right, 1], [GRAB.left, -1]]) { const h = window.rungAt(player.pos.y - M.y0, 1.74, s > 0 ? 0 : 1, M.gap); g.out = M.wood ? 0.042 : 0.026; g.p.set(side + s * 0.13, player.pos.y + h.y - c.y + (M.wood ? 0.004 : 0.002), -far + 0.012 + h.off); g.curl = h.off > 0.03 ? OPEN : SHUT; }
       viewGun.updateMatrix(); viewM.copy(rig.group.matrix.compose(rig.group.position, rig.group.quaternion, rig.group.scale)).invert().multiply(viewGun.matrix); rig.view(GRAB.right, GRAB.left, viewM); return;
     }
     viewGun.rotation.set(-player.pitch * 0.85, 0, 0); viewGun.position.set(-clamp(Math.sin(turn), -0.5, 0.5) * 0.15, 0, 0);
@@ -3830,7 +3834,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
   function rungs(e, dt, frozen) { // 사다리에 매달려 있는 동안의 움직임
     const u = e.up, L = u.L, m = e.mind, x = L.x + L.fx * 0.06, z = L.z + L.fz * 0.06, slide = 1 - Math.exp(-10 * dt), pace = frozen ? 0 : (1 - e.stagger * 0.4) * (e.slow > 0 ? 0.5 : 1) * (e.blind > 0 ? 0.4 : 1), old = e.pos.y; e.vy = e.slide = 0; e.vel.set(0, 0, 0); if (e.shove) e.shove.set(0, 0, 0);
     m.yaw += Math.atan2(Math.sin(L.yaw - m.yaw), Math.cos(L.yaw - m.yaw)) * slide; m.pitch *= 1 - slide;
-    if (u.phase === 'climb' || u.phase === 'down') { const down = u.phase === 'down'; e.pos.x += (x - e.pos.x) * slide; e.pos.z += (z - e.pos.z) * slide; e.pos.y += (down ? -3.4 : 2.7) * pace * dt;
+    if (u.phase === 'climb' || u.phase === 'down') { const down = u.phase === 'down'; e.pos.x += (x - e.pos.x) * slide; e.pos.z += (z - e.pos.z) * slide; e.pos.y += climbPace(down ? -0.95 : 0.85, e.pos.y - L.y0) * pace * dt;
       if (!down && e.pos.y > L.land.y - 0.85) { u.phase = 'over'; u.t = 0; }
       else if (down && e.pos.y <= L.y0) { e.pos.y = L.y0; if (e.up = u.prev || null) { u.prev.wait = 0; } m.upWait = rand(9, 16); m.goal = null; } }
     else { u.t = Math.min(1, u.t + dt / 0.55 * pace); const k = u.phase === 'over' ? u.t : 1 - u.t, s = clamp(k * 1.7 - 0.7, 0, 1), y0 = L.land.y - 0.85; e.pos.set(x + (L.land.x - x) * s, y0 + (L.land.y - y0) * Math.min(1, k * 1.7), z + (L.land.z - z) * s); if (u.t >= 1) { u.phase = u.phase === 'over' ? 'top' : 'down'; u.y = L.land.y; u.wait = 0; } }
@@ -4959,7 +4963,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     });
   }
   const goHome = () => { if (town()) fadeTo('로비로 돌아가는 중', enterLobby); };
-  const LADDER_SPOT = { text: '사다리 · W 올라가기 · S 내려가기 · 스페이스 손 놓기' };
+  const LADDER_SPOT = { text: '사다리 · W 올라가기 · S 내려가기 · Shift 빠르게 · 스페이스 손 놓기' };
   const CAR_SPOT = { text: '', button: '내리기', use() { leaving = true; } }, RIDE_SPOT = { text: '자동차', button: '타기', use() { if (this.car) takeCar(this.car); } };
   function citySpot() {
     if (player.ladder) return LADDER_SPOT;
