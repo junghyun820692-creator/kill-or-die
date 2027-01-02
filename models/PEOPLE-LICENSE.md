@@ -43,3 +43,12 @@ SOFTWARE.
 
 VALID (Virtual Avatar Library for Inclusion and Diversity), MIT License, Tiffany Do 외. https://github.com/xrtlab/Validated-Avatar-Library-for-Inclusion-and-Diversity---VALID
 게임에 맞게 크기를 줄이고 형식을 바꿨음.
+
+## 고를 수 있는 새 캐릭터 (girl, boy, hurt, varsity)
+
+- girl.js (여학생): VALID 아바타 `Asian_F_3_Busi`
+- boy.js (남학생): VALID 아바타 `Asian_M_2_Busi`
+- hurt.js (다친 학생): VALID 아바타 `Hispanic_M_1_Busi`
+- varsity.js (야구 점퍼): VALID 아바타 `White_M_3_Casual`
+
+위와 같은 VALID (Tiffany Do 외), MIT License. 옷 색과 무늬는 새로 칠했고, 가방과 리본은 직접 만든 모양.

@@ -22,7 +22,7 @@
       if (why) { send(id, { t: 'no', why }); return false; }
       const t = team(0).length <= team(1).length ? 0 : 1;
       hostId ??= id; order++;
-      people.set(id, { id, order, name: nick(hello.name, `${order}번 사람`), who: hello.who === 'woman' ? 'woman' : 'man', team: t, hp: RULES.hp, loaded: false, ready: false, seen: now(), state: null, count: 0, since: 0 });
+      people.set(id, { id, order, name: nick(hello.name, `${order}번 사람`), who: ['man', 'woman', 'girl', 'boy', 'hurt', 'varsity'].includes(hello.who) ? hello.who : 'man', team: t, hp: RULES.hp, loaded: false, ready: false, seen: now(), state: null, count: 0, since: 0 });
       send(id, { t: 'you', id }); show();
       return true;
     }

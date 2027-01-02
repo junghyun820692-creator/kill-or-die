@@ -35,7 +35,7 @@ const WEAPONS = [
 ];
 // 상점에서 포인트로 사는 무기. 한 줄 추가하면 상점에 바로 나와요.
 // price: 가격(포인트), slot: 들어갈 칸(1~4), look: 생김새, note: 상점에 보이는 설명
-const MADE = '1월 2일 09:42'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
+const MADE = '1월 2일 10:16'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
 const SHOP_WEAPONS = [
   { id: 'karambit', name: '카람빗', price: 30, slot: 3, look: 'karambit', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'heavy', note: '오른쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
   { id: 'balisong', name: '발리송', price: 30, slot: 3, look: 'balisong', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'flip', note: '오른쪽 클릭: 돌리기, 돌리면서 왼쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
@@ -105,6 +105,7 @@ const DAILY = [
 const CHARACTERS = [
   { id: 'man', name: '남자', sleeve: 0x1f4aa8, skin: 0xb98a66 },
   { id: 'woman', name: '여자', sleeve: 0xe3a9a4, skin: 0xe2b496 },
+  { id: 'girl', name: '여학생' }, { id: 'boy', name: '남학생' }, { id: 'hurt', name: '다친 학생' }, { id: 'varsity', name: '야구 점퍼' },
 ];
 // 레벨이 every만큼 오를 때마다(5, 10, 15...) points를 받아요.
 const LEVEL_GIFT = { every: 5, points: 30 };
@@ -466,23 +467,23 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     prop('crate', 14, 0, 26.6, Math.PI / 2, 1.2); prop('crate', 14, 0.35, 26.55, Math.PI / 2 + 0.1, 1.2); prop('crate', 14, 0, 25.2, Math.PI / 2 - 0.1, 1.2); solid(14, 26, 0.7, 0.7, 2.6);
 
     // 캐릭터 바꾸는 자리
-    wallBox(-13.2, -9, 0.4, 3.4, 7, concrete);
-    block(-12.96, 1.75, -9, 0.08, 2.9, 6.6, plank); block(-13.2, 3.45, -9, 0.56, 0.1, 7.16, slab);
+    wallBox(-13.2, -9, 0.4, 3.4, 13.6, concrete);
+    block(-12.96, 1.75, -9, 0.08, 2.9, 13.2, plank); block(-13.2, 3.45, -9, 0.56, 0.1, 13.76, slab);
     board(-12.92, 2.95, -9, 4.4, 0.7, Math.PI / 2, label([['캐릭터 고르기', 60]], '#2c2436', '#efe4ff'), 0.9);
-    for (const z of [-6.1, -9, -11.9]) prop('walllamp', -12.92, 2.2, z, Math.PI / 2, 1.1);
+    for (const z of [-4.7, -9, -13.3]) prop('walllamp', -12.92, 2.2, z, Math.PI / 2, 1.1);
     CHARACTERS.forEach((c, i) => {
-      const z = -7.2 - i * 3.6;
+      const z = -3.6 - i * 2.16;
       round(-11, 0.13, z, 0.88, 0.26, concrete, 0.94, 40); round(-11, 0.28, z, 0.9, 0.04, bright, 0.9, 40); round(-11, 0.29, z, 0.84, 0.024, worn, 0.84, 40);
       round(-11, 0.02, z, 0.99, 0.04, warm, 0.99, 40).castShadow = false;
       solid(-11, z, 1.4, 1.9, 1.4);
       const rig = kit.create(c.id);
       rig.group.position.set(-11, 0.3, z);
       rig.group.rotation.y = -Math.PI / 2;
-      building.group.add(rig.group);
+      building.group.add(rig.group); rig.inner.traverse((m) => { if (m.isMesh) m.frustumCulled = true; }); // 안 보이는 쪽에 있으면 그리지 않음
       statues.push(rig);
       board(-10.02, 0.6, z, 0.9, 0.3, Math.PI / 2, label([[c.name, 110]], '#1c1f23', '#f3dfae'), 0.6, steel, 0.03);
       block(-9.99, 0.22, z, 0.04, 0.44, 0.04, steel);
-      building.spots.push({ x: -8.9, z, r: 1.5, text: `${c.name} 캐릭터`, button: '이 캐릭터로 하기', use: () => { choose(c.id); message(`${c.name} 캐릭터로 바꿨어요`, 1.5); } });
+      building.spots.push({ x: -9.1, z, r: 1.07, text: `${c.name} 캐릭터`, button: '이 캐릭터로 하기', use: () => { choose(c.id); message(`${c.name} 캐릭터로 바꿨어요`, 1.5); } });
     });
 
     // 레벨과 미션 게시판
@@ -1477,17 +1478,15 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
 
   // 3인칭에서 보이는 주인공
   const heroes = {};
-  for (const c of CHARACTERS) {
-    const rig = kit.create(c.id);
-    const held = { ...allGuns(true), fist: new THREE.Group(), grenade: makeBomb(true), flashbang: makeFlashbang(true) };
-    for (const w of Object.values(held)) { rig.aim.add(w); restHidden(w); }
-    heroes[c.id] = { rig, held };
-  }
+  const arms3 = { ...allGuns(true), fist: new THREE.Group(), grenade: makeBomb(true), flashbang: makeFlashbang(true) }; // 손에 드는 무기 한 벌을 고른 캐릭터가 넘겨받아 씀
+  for (const c of CHARACTERS) heroes[c.id] = { rig: kit.create(c.id) };
+  for (const w of Object.values(arms3)) { heroes.man.rig.aim.add(w); restHidden(w); }
   let character, body, heroRig, bodyWeapons;
   function setCharacter(id) {
     if (body) scene.remove(body);
     character = CHARACTERS.find((c) => c.id === id) || CHARACTERS[0];
-    heroRig = heroes[character.id].rig; heroRig.mix = null; bodyWeapons = heroes[character.id].held;
+    heroRig = heroes[character.id].rig; heroRig.mix = null; bodyWeapons = arms3;
+    for (const w of Object.values(arms3)) heroRig.aim.add(w);
     body = heroRig.group;
     scene.add(body);
     body.visible = false;
@@ -4084,7 +4083,7 @@ function startApp(THREE, kit, arsenal, lobbyKit, houseKit, hospital, decorKit) {
     const p = m.id && personOf(m.id);
     if (m.t === 'you') net.id = m.id;
     else if (m.t === 'room') {
-      net.room = { ...m, people: m.people.slice(0, 8).map((q, i) => ({ id: String(q.id), name: window.Together.nick(q.name, `${i + 1}번 사람`), who: q.who === 'woman' ? 'woman' : 'man', team: q.team ? 1 : 0 })) };
+      net.room = { ...m, people: m.people.slice(0, 8).map((q, i) => ({ id: String(q.id), name: window.Together.nick(q.name, `${i + 1}번 사람`), who: CHARACTERS.some((c) => c.id === q.who) ? q.who : 'man', team: q.team ? 1 : 0 })) };
       net.n = clamp(Math.round(m.n) || 1, 1, 4); if (MAPS.some((o) => o.id === m.map)) mapPick = m.map; if (state === 'friends') drawFriends();
     } else if (m.t === 'load') netLoad(m.map);
     else if (m.t === 'back') { net.go?.(); net.go = null; enterLobby(); openFriends(net.n); net.note = '한 사람이 나가서 처음부터 다시 모여요.'; drawFriends(); }

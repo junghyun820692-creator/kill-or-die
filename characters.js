@@ -96,6 +96,7 @@ window.createCharacterKit = async function (THREE) {
       g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
       g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(new Int8Array(bytes(p.nor))).map((v) => v / 127), 3));
       g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(bytes(p.si)), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(bytes(p.sw)), 4, true));
+      if (p.col) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(new Uint8Array(bytes(p.col))).map((v) => (v / 255) ** 2), 3)); // 가방 같은 물건의 색
       g.setIndex(new THREE.BufferAttribute(new (p.n > 65535 ? Uint32Array : Uint16Array)(bytes(p.idx)), 1));
       if (p.mo) { // 표정 (비명, 웃음)
         g.morphTargetsRelative = true;
@@ -132,6 +133,8 @@ window.createCharacterKit = async function (THREE) {
       head: () => new THREE.MeshStandardMaterial({ map: headMap, normalMap: headNormal || null, roughness: 0.7 }),
       opacity: () => new THREE.MeshStandardMaterial({ map: opacity || headMap, roughness: 0.8, alphaTest: 0.35, side: THREE.DoubleSide }),
     };
+    if (data.tint) { const o = make.opacity; make.opacity = () => { const m = o(); m.color.setRGB(...data.tint); return m; }; } // 머리카락 색
+    if (data.plain) make.gear = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide });
     if (data.gearInfo) {
       const weave = window.gearWeave(THREE), b = make.body, o = make.opacity, w2 = weave.clone(); w2.repeat.set(17, 17); w2.needsUpdate = true;
       make.body = () => window.realPerson(THREE, b(), data.gearInfo, weave);
@@ -172,7 +175,7 @@ window.createCharacterKit = async function (THREE) {
     });
     const rootParentInv = inner.getObjectByName('Bip01').parent.matrixWorld.clone().invert();
     holder.remove(inner);
-    templates[name] = { inner, rest, make, rootParentInv };
+    templates[name] = { inner, rest, make, rootParentInv, ache: !!data.ache, gait: data.gait };
   }
 
   const idx = Object.fromEntries(NAMES.map((n, i) => [n.replace('Bip01_', ''), i]));
@@ -474,7 +477,7 @@ window.createCharacterKit = async function (THREE) {
     // 걸음 계산. 실제로 움직인 속도만큼만 발을 옮겨서 발이 바닥에서 미끄러지지 않게 함
     // o.vel: 몸 기준 속도 { x 오른쪽, z 뒤쪽 }, o.dt: 지난 시간
     gait(o) {
-      const M = window.MOTION, C = M[this.name] || M.man; if (M.woman && !M.woman.neat) neatRun(M);
+      const M = window.MOTION, C = M[this.t.gait || this.name] || M.man; if (M.woman && !M.woman.neat) neatRun(M);
       const g = this.g || (this.g = { u: 0, v: 0, yaw: 0, w: 0, air: 0, push: 0, fall: 0, lead: 'L', slide: 0, back: false, reach: 1, q: Object.fromEntries(M.bones.map((n) => [n, new Q()])), p: [new V3(), new V3(), new V3()] });
       const dt = o.dt || 0, vel = o.vel || { x: 0, z: 0 }, speed = Math.hypot(vel.x, vel.z), ease = (k) => 1 - Math.exp(-k * dt);
       if (o.air && !g.jump) g.lead = g.p[1].z <= g.p[2].z ? 'L' : 'R'; // 앞에 있던 다리가 먼저 올라감
@@ -499,7 +502,10 @@ window.createCharacterKit = async function (THREE) {
       const run = mix(1.5, 2.7), fast = g.back ? 0 : mix(3.4, 5.2), W = [['walk', 1 - run], ['run', run * (1 - fast)], ['fast', run * fast]].filter((x) => x[1] > 0);
       const cycle = W.reduce((s, [n, k]) => s + C[n].cycle * k, 0), rate = W.reduce((s, [n, k]) => s + k / C[n].time, 0);
       g.reach = clamp(Math.sqrt(v / (cycle * rate)), 0.55, 1.3) * (1 - 0.1 * (C.neat ? run : 0)); g.neat = (g.neat || 0) + ((C.neat && !g.back ? run : 0) - (g.neat || 0)) * ease(12); g.fast = fast; // 빨라지면 보폭과 걸음 수가 함께 늘어남
-      if (!o.air) g.u += g.v / (cycle * g.reach) * dt;
+      g.low = clamp(o.crouch || 0, 0, 1) * (1 - g.slide) * (1 - g.air); // 앉은 정도. 앉아서 걸을 때는 발을 낮고 짧게 옮김
+      const short = 0.7 + 0.2 * v; g.stride = short * 0.53;
+      if (C.hit === undefined) { let m = 9; C.hit = 0; for (let k = 0; k < M.n; k++) { const z = C.run.p[(k * 3 + 1) * 3 + 2]; if (z < m) { m = z; C.hit = k / M.n; } } } // 왼발이 가장 앞에 있는 때
+      if (!o.air) g.u += g.v / (cycle * g.reach * (1 - g.low) + short * g.low) * dt;
       g.u -= Math.floor(g.u);
       const x = g.u * M.n, i = Math.floor(x) % M.n, j = (i + 1) % M.n, t = x - Math.floor(x), q = new Q(), q2 = new Q(), a = new V3(), N = M.bones.length;
       for (const p of g.p) p.set(0, 0, 0);
@@ -537,25 +543,33 @@ window.createCharacterKit = async function (THREE) {
         g.pace = (g.pace || 0) + (g.step ? dt * 11 : 0);
       }
       const off = (g.off || 0) * calm, ouch = o.hurt || 0;
-      const w = g.w * (1 - g.air) * (1 - g.slide), hips = g.yaw * (armed ? 0.62 : 0.85), chest = armed ? 0 : hips * 0.6;
+      const w = g.w * (1 - g.air) * (1 - g.slide), wb = w * (1 - 0.85 * g.low), hips = g.yaw * (armed ? 0.62 : 0.85), chest = armed ? 0 : hips * 0.6;
       const yaw = (a) => new Q().setFromAxisAngle(Y, a), move = (n, k) => new Q().slerp(g.q[n], k);
       const tilt = (x, y) => new Q().setFromEuler(new THREE.Euler(x, y, 0, 'YXZ'));
       const set = (n, q) => { const i = idx[n] ?? 0; this.D[i].copy(q); this.place(i); };
       const body = armed ? (g.back ? 0.15 : 0.45) : g.back ? 0.35 : 1; // 무기를 들면 윗몸은 덜 흔들림
-      this.root.set((one ? 0.015 : 0) * (1 - w) + Math.sin(o.time * 0.7) * 0.006 * calm, -0.025 - (one || o.weapon === 'rifle' ? 0.022 * (1 - w) : 0) - ouch * 0.03 + (o.bob || 0) - o.crouch * (0.4 + g.slide * 0.22) + breath, g.slide * 0.1 + (1 - g.slide) * o.crouch * 0.06)
-        .add(g.p[0].clone().multiplyScalar(w).applyAxisAngle(Y, hips));
-      set('Bip01', yaw(hips * w + twist * 0.3 * (1 - w) + off * 0.45).multiply(move('Bip01', w)));
-      const lean = (one ? -0.05 : o.weapon === 'rifle' ? -0.06 : 0) - ouch * 0.22 + g.slide * 0.45 - o.crouch * 0.25 * (1 - g.slide) + (o.bob || 0) * 0.9 + g.air * (g.push * 0.05 - (1 - g.push - g.fall) * 0.12 - g.fall * 0.07);
-      set('Spine1', tilt(lean + o.pitch * 0.2, (hips * 0.5 * w) + twist * 0.6 + chest * 0.4 * w + off * 0.2 + ouch * 0.12).multiply(move('Spine1', w * body)));
-      set('Spine2', tilt(lean + o.pitch * 0.4, twist + chest * w).multiply(move('Spine2', w * body)));
+      this.root.set((one ? 0.015 : 0) * (1 - w) + Math.sin(o.time * 0.7) * 0.006 * calm, -0.025 - (one || o.weapon === 'rifle' ? 0.022 * (1 - w) : 0) - ouch * 0.03 + (o.bob || 0) - o.crouch * (0.4 + g.slide * 0.22 - 0.11 * w) + Math.cos(g.u * Math.PI * 4) * 0.01 * g.low * w + breath, g.slide * 0.1 + (1 - g.slide) * o.crouch * 0.06)
+        .add(g.p[0].clone().multiplyScalar(wb).applyAxisAngle(Y, hips));
+      set('Bip01', yaw(hips * w + twist * 0.3 * (1 - w) + off * 0.45).multiply(move('Bip01', wb)));
+      const lean = (one ? -0.05 : o.weapon === 'rifle' ? -0.06 : 0) - ouch * 0.22 + g.slide * 0.45 - o.crouch * (0.25 + 0.2 * w) * (1 - g.slide) + (o.bob || 0) * 0.9 + g.air * (g.push * 0.05 - (1 - g.push - g.fall) * 0.12 - g.fall * 0.07);
+      set('Spine1', tilt(lean + o.pitch * 0.2, (hips * 0.5 * w) + twist * 0.6 + chest * 0.4 * w + off * 0.2 + ouch * 0.12).multiply(move('Spine1', wb * body)));
+      set('Spine2', tilt(lean + o.pitch * 0.4, twist + chest * w).multiply(move('Spine2', wb * body)));
       this.bend('Neck', o.pitch * 0.5 - (armed ? 0 : 0.1 * w), twist * 0.4 + chest * 0.4 * w, 0);
       this.bend('Head', o.pitch * 0.75 - ouch * 0.3, chest * 0.2 * w + ouch * 0.15, one ? -0.05 : o.weapon === 'rifle' ? 0.07 : 0);
       // 다리: 발을 실제 사람 동작대로 놓고 무릎을 맞춤
+      const C0 = window.MOTION[this.t.gait || this.name] || window.MOTION.man;
       for (const [side, s, k] of [['L', -1, 1], ['R', 1, 2]]) {
         const foot = this.t.rest[idx[`${side}_Foot`]].p, f = g.p[k], stance = one ? (side === 'L' ? 0.13 : -0.12) : bomb ? (side === 'L' ? -0.13 : 0.12) : armed ? (side === 'L' ? -0.11 : 0.1) : (side === 'L' ? -0.02 : 0.03);
         const t = new V3(foot.x + s * (0.02 + o.crouch * 0.05), foot.y, foot.z + stance);
         const step = new V3(f.x, 0, 0).applyAxisAngle(Y, hips).add(new V3(0, 0, f.z * g.reach).applyAxisAngle(Y, g.yaw));
-        t.lerp(step.setY(foot.y + f.y), g.w);
+        step.setY(foot.y + f.y); let toe = 0;
+        if (g.low > 0) { // 앉아서 걷기: 디딘 발은 바닥에 붙어 있고, 옮기는 발은 낮게 스치듯 앞으로
+          const ph = (g.u - C0.hit + (side === 'L' ? 0 : 0.5) + 2) % 1, D = 0.53, r = (ph - D) / (1 - D), e = r * r * (3 - 2 * r), up = r > 0 ? Math.sin(r * Math.PI) : 0;
+          toe = (r > 0 ? -0.42 * (1 - e) + 0.1 * up : -0.42 * clamp((ph / D - 0.68) / 0.32, 0, 1) ** 2) * (g.back ? 0.3 : 1);
+          const side2 = new V3(s * (0.085 + 0.03 * o.crouch), 0, 0.02).applyAxisAngle(Y, hips), go = new V3(0, 0, (r > 0 ? 0.5 - e : ph / D - 0.5) * g.stride).applyAxisAngle(Y, g.yaw);
+          step.lerp(side2.add(go).setY(foot.y + up * 0.075 - toe * 0.11), g.low);
+        }
+        t.lerp(step, g.w);
         if (off || g.lift > 0.01) { t.applyAxisAngle(Y, off); t.y += Math.max(0, Math.sin((g.pace || 0) + (s > 0 ? Math.PI : 0))) * 0.09 * (g.lift || 0) * calm; }
         // 점프: [발 높이, 앞뒤, 발끝 각도]를 박차기, 꼭대기, 착지 준비 순서로 섞음
         const jog = clamp(Math.abs(g.v) / 5, 0, 1), first = side === g.lead, J = [0, 1, 2].map((i) => {
@@ -567,11 +581,11 @@ window.createCharacterKit = async function (THREE) {
         });
         if (g.air > 0) t.lerp(new V3(foot.x + s * 0.03, foot.y + J[0], foot.z).add(new V3(0, 0, J[1] * (g.back ? -1 : 1)).applyAxisAngle(Y, g.yaw)), g.air);
         t.lerp(new V3(foot.x + s * 0.07, foot.y + (side === 'L' ? 0.06 : 0), foot.z - (side === 'L' ? 0.75 : 0.35)), g.slide);
-        const flat = yaw(s * (one ? -0.24 : -0.16) + twist * 0.2 + off).slerp(yaw(hips).multiply(g.q[`${side}_Foot`]), w);
+        const flat = yaw(s * (one ? -0.24 : -0.16) + twist * 0.2 + off).slerp(yaw(hips).multiply(g.q[`${side}_Foot`]), w * (1 - g.low)).slerp(yaw(hips * 0.9 + s * -0.12).multiply(tilt(toe, 0)), w * g.low);
         if (g.air > 0) flat.slerp(yaw(g.yaw * 0.6 * jog).multiply(tilt(J[2], s * -0.1)), g.air);
         if (g.slide > 0) flat.slerp(tilt(0.7, 0), g.slide);
         this.reach(side, 'leg', t, new V3(s * 0.12, 0, -1).applyAxisAngle(Y, hips * w), flat);
-        this.D[idx[`${side}_Toe0`]].copy(flat).slerp(yaw(hips).multiply(g.q[`${side}_Toe0`]), w);
+        this.D[idx[`${side}_Toe0`]].copy(flat).slerp(yaw(hips).multiply(g.q[`${side}_Toe0`]), w * (1 - g.low)).slerp(yaw(hips * 0.9 + s * -0.12).multiply(tilt(Math.max(toe, 0), 0)), w * g.low);
       }
 
       this.aim.position.copy(this.pos('Neck')).add(new V3(0, -0.05 - (o.lag || 0) * 0.045 + (o.bob || 0) * 0.35, 0.02)); // 무기는 몸보다 조금 늦게 따라옴
@@ -583,7 +597,7 @@ window.createCharacterKit = async function (THREE) {
         const top = Math.max(0, 1 - g.push - g.fall), lead = side === g.lead ? 1 : -1, jog = clamp(Math.abs(g.v) / 5, 0, 1);
         // 공중에서는 팔로 균형을 잡음
         const fly = new V3(s * (0.16 * g.push + 0.33 * top + 0.38 * g.fall), -0.3 * g.push - 0.27 * top - 0.17 * g.fall, -0.32 * g.push - 0.16 * top - 0.12 * g.fall + lead * jog * 0.14);
-        this.reach(side, 'arm', S.clone().add(new V3(s * 0.13, -0.5, -0.04).lerp(fly, g.air)), new V3(s * (0.2 + 0.5 * g.air), -0.5 * g.air, 1));
+        this.reach(side, 'arm', S.clone().add(new V3(s * (0.13 + 0.03 * g.low), -0.5 + 0.1 * g.low, -0.04 - 0.16 * g.low).lerp(fly, g.air)), new V3(s * (0.2 + 0.5 * g.air), -0.5 * g.air, 1));
         if (one) { // 권총을 든 왼팔: 배 앞에 살짝 굽혀 두고, 걸으면 조금만 흔들림
           const k = (1 - g.air) * (1 - 0.35 * w), sway = Math.sin(o.time * 1.3) * 0.008;
           const t = this.pos('L_Hand').clone().lerp(this.pos('Spine1').clone().add(new V3(-0.1, 0.06 + sway + o.crouch * 0.05, -0.235)), k);
@@ -598,8 +612,8 @@ window.createCharacterKit = async function (THREE) {
           const list = ['UpperArm', 'Forearm', 'Hand'].map((n) => idx[`${side}_${n}`]), was = list.map((i) => this.D[i].clone()), rest = this.t.rest, size = (rest[list[1]].p.distanceTo(rest[list[0]].p) + rest[list[2]].p.distanceTo(rest[list[1]].p)) / 0.53;
           const c = 0.5 + 0.5 * s * Math.cos((g.u - window.MOTION.woman.neat) * Math.PI * 2) * (0.72 + 0.28 * g.fast), t = new V3(s * 0.07, -0.37, 0.05).lerp(new V3(s * 0.005, -0.17, -0.32), c);
           this.reach(side, 'arm', S.clone().add(t.multiplyScalar(size).applyAxisAngle(Y, chest)), new V3(s * 0.3, -0.15, 1).applyAxisAngle(Y, chest));
-          const k = w * g.neat; list.forEach((i, n) => { mq.copy(this.D[i]); this.D[i].copy(was[n]).slerp(yaw(chest).multiply(g.q[`${side}_${['UpperArm', 'Forearm', 'Hand'][n]}`]), w).slerp(mq, k); });
-        } else for (const n of ['UpperArm', 'Forearm', 'Hand']) this.D[idx[`${side}_${n}`]].slerp(yaw(chest).multiply(g.q[`${side}_${n}`]), w * (g.back ? 0.6 : 1));
+          const k = wb * g.neat; list.forEach((i, n) => { mq.copy(this.D[i]); this.D[i].copy(was[n]).slerp(yaw(chest).multiply(g.q[`${side}_${['UpperArm', 'Forearm', 'Hand'][n]}`]), wb).slerp(mq, k); });
+        } else for (const n of ['UpperArm', 'Forearm', 'Hand']) this.D[idx[`${side}_${n}`]].slerp(yaw(chest).multiply(g.q[`${side}_${n}`]), (w * 0.3 + wb * 0.7) * (g.back ? 0.6 : 1));
         this.curl(side, 0.35 + 0.25 * w * clamp(Math.abs(g.v) / 5, 0, 1));
       };
       if (o.weapon === 'none') {
@@ -658,8 +672,26 @@ window.createCharacterKit = async function (THREE) {
         this.reach('L', 'arm', at(-0.18, -0.12, -0.38), down(-1));
         this.curl('R', 0.6); this.curl('L', 0.4);
       }
+      if (this.t.ache) this.nurse(o, g);
       if (o.climb > 0 && o.rungs && !(o.mantle > 0)) this.rungs(o.climb, ...o.rungs); else if (o.climb > 0) this.climbing(o.climb, o.climbPhase, o.mantle || 0);
       this.apply();
+    }
+    // 다친 팔(왼팔)을 오른손으로 잡고 서 있기. 모델 자료에 ache가 있는 사람만 함. 무기를 들거나 뛰거나 점프하면 풀고 다른 사람과 똑같은 자세로 부드럽게 넘어감
+    nurse(o, g) {
+      const free = o.weapon === 'none' && !(o.climb > 0) && g.air < 0.02 && g.slide < 0.02 ? clamp((3.6 - Math.abs(g.v || 0)) / 1.2, 0, 1) : 0;
+      g.ache = o.dt === undefined || g.ache === undefined ? free : g.ache + (free - g.ache) * (1 - Math.exp(-(o.weapon === 'none' ? 7 : 16) * o.dt));
+      const k = g.ache * g.ache * (3 - 2 * g.ache); if (k < 0.002) return;
+      const beat = Math.sin(o.time * 1.8), list = NAMES.map((n, i) => (/(UpperArm|Forearm|Hand|Finger)/.test(n) ? i : -1)).filter((i) => i >= 0);
+      this.bend('Spine1', (-0.07 + beat * 0.006) * k, 0, 0.03 * k); this.bend('Spine2', -0.05 * k, 0.05 * k, 0.03 * k); this.bend('Neck', -0.05 * k, 0, 0); this.bend('Head', -0.05 * k, 0.1 * k, 0.04 * k); this.chain();
+      const was = list.map((i) => this.D[i].clone()), turned = this.D[idx.Spine2].clone(), v = (x, y, z) => new V3(x, y, z).applyQuaternion(turned);
+      const rest = this.t.rest, size = (rest[idx.L_Forearm].p.distanceTo(rest[idx.L_UpperArm].p) + rest[idx.L_Hand].p.distanceTo(rest[idx.L_Forearm].p)) / 0.53;
+      const put = (side, at, dir, palm, pole) => { const f0 = rest[idx[side + '_Finger2']].p.clone().sub(rest[idx[side + '_Hand']].p).normalize(), d = dir.normalize(); palm.addScaledVector(d, -palm.dot(d)).normalize(); this.reach(side, 'arm', at, pole, turn(f0, new V3(0, -1, 0), d, palm)); };
+      const S = this.place(idx.L_UpperArm).clone();
+      put('L', S.clone().add(v(0.13, -0.37, -0.31).multiplyScalar(size)), v(0.62, -0.42, -0.66), v(0.5, -0.1, 0.86), v(-0.6, -0.5, 0.75)); this.curl('L', 0.55, 0.4);
+      const grip = this.pos('L_Forearm').clone().lerp(this.pos('L_Hand'), 0.3); // 팔꿈치 바로 아래를 위에서 감싸 쥠
+      put('R', grip.add(v(0.07, 0.035 + beat * 0.002, -0.075).multiplyScalar(size)), v(-0.9, -0.12, 0.3), v(-0.2, -0.45, 0.85), v(0.75, -0.8, -0.35)); this.curl('R', [0.5, 0.52, 0.56, 0.6], 0.35);
+      if (k < 1) list.forEach((i, n) => { mq.copy(this.D[i]); this.D[i].copy(was[n]).slerp(mq, k); });
+      this.chain();
     }
     // 벽타기: 손을 번갈아 위로 뻗고 발로 벽을 밀며 올라감. over: 꼭대기를 짚고 몸을 넘기는 정도(0~1)
     // 사다리: 손과 발이 진짜 가로대(0.3미터마다)를 하나씩 번갈아 잡고 디딤. up: 사다리 아래에서 발까지의 높이, far: 몸에서 가로대까지
@@ -941,6 +973,6 @@ window.createCharacterKit = async function (THREE) {
   const r0 = (name) => templates[name].make;
 
   const people = window.addPatients(THREE, Rig, { idx, clips, UPPER, moveBones, X, Y, Z });
-  await Promise.all(['man', 'woman', 'zombie1', 'zombie2', 'zombie3', 'ward1', 'ward2', 'ward3', 'doctor'].map(load));
+  await Promise.all(['man', 'woman', 'girl', 'boy', 'hurt', 'varsity', 'zombie1', 'zombie2', 'zombie3', 'ward1', 'ward2', 'ward3', 'doctor'].map(load));
   return { load, create: (name) => new Rig(name), monster, surgeon: people.surgeon };
 };
