@@ -35,7 +35,7 @@ const WEAPONS = [
 ];
 // 상점에서 포인트로 사는 무기. 한 줄 추가하면 상점에 바로 나와요.
 // price: 가격(포인트), slot: 들어갈 칸(1~4), look: 생김새, note: 상점에 보이는 설명
-const MADE = '1월 2일 09:10'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
+const MADE = '1월 2일 09:12'; // 마지막으로 고친 때. 화면 오른쪽 위에 작게 보임. 고칠 때마다 바꿀 것
 const SHOP_WEAPONS = [
   { id: 'karambit', name: '카람빗', price: 30, slot: 3, look: 'karambit', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'heavy', note: '오른쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
   { id: 'balisong', name: '발리송', price: 30, slot: 3, look: 'balisong', delay: 0.6, damage: 40, move: 1.1, heavy: { damage: 40, back: 150, delay: 1.25, range: 2.3 }, alt: 'flip', note: '오른쪽 클릭: 돌리기, 돌리면서 왼쪽 클릭: 센 공격, 등 뒤에서는 150', auto: true },
